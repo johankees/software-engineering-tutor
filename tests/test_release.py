@@ -55,6 +55,15 @@ class TestVersion(unittest.TestCase):
         visible = {s["type"] for s in config["packages"]["."]["changelog-sections"] if not s.get("hidden")}
         self.assertTrue({"feat", "fix", "docs"} <= visible)
 
+    def test_tags_match_the_tag_ruleset(self):
+        # The tag ruleset protects refs/tags/v*. A component prefix in the tag
+        # (software-engineering-tutor-v1.0.0) would slip past it.
+        config = json.loads((ROOT / "release-please-config.json").read_text(encoding="utf-8"))
+        self.assertIs(config["packages"]["."].get("include-component-in-tag"), False)
+        self.assertIs(config.get("include-v-in-tag"), True)
+        ruleset = json.loads((ROOT / ".github/rulesets/release-tags.json").read_text(encoding="utf-8"))
+        self.assertEqual(ruleset["conditions"]["ref_name"]["include"], ["refs/tags/v*"])
+
 
 class TestPRTitle(unittest.TestCase):
     def test_valid_titles(self):
