@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.0.1](https://github.com/johankees/software-engineering-tutor/compare/v1.0.0...v1.0.1) (2026-11-28)
+
+
+### Fixes
+
+* **release:** tag releases as vX.Y.Z so the tag ruleset applies ([#17](https://github.com/johankees/software-engineering-tutor/issues/17)) ([23dca22](https://github.com/johankees/software-engineering-tutor/commit/23dca22433a2de8ae50542419547098aaa14e4fd))
+
+
+### Content
+
+* **secure-delivery:** warn that "Update branch" with rebase drops signatures ([#15](https://github.com/johankees/software-engineering-tutor/issues/15)) ([f81841a](https://github.com/johankees/software-engineering-tutor/commit/f81841ac685d43651d0875c146fe0914908fd95c))
+
 ## 1.0.0 (2026-11-28)
 
 
