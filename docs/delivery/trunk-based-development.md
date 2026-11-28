@@ -79,7 +79,7 @@ The DORA research programme (the "Accelerate" book and the yearly State of DevOp
 2. **Branches live for hours, not weeks.** A good target: merged within one working day.
 3. **Small PRs.** One concern each. A refactoring and a feature are two PRs. A rule of thumb: under 400 changed lines, and reviewable in 15 minutes.
 4. **Unfinished work hides behind a flag**, not on a branch. You merge code that is switched off. That is the subject of [Feature flags](feature-flags.md).
-5. **Releases are cut from main**, by tag or by a short-lived release branch that only receives cherry-picked fixes. Nobody develops on a release branch.
+5. **Releases are cut from main**, by tag or by a short-lived release branch that only receives cherry-picked fixes. Nobody develops on a release branch. [Versioning and releases](versioning-and-releases.md) shows how a release PR and a tag make this automatic.
 6. **Fix forward or revert fast.** A red main is everyone's problem. Revert first, discuss later.
 
 ### Features that take weeks
@@ -453,4 +453,4 @@ What you have to know as a CI author:
 - After a **squash merge** of a multi-commit parent, rebase the child with `git rebase --onto main <old parent tip>`.
 - A **merge queue** tests main plus the queued PRs together before main moves, so main is green by construction. Add `merge_group` to your workflow's events.
 
-Next: you merge unfinished code to main every day. How do you keep it switched off in production, and turn it on safely? [Feature flags](feature-flags.md).
+Next: every merge to main is a candidate release. How do commit messages turn into versions, changelogs and tags, without a release branch? [Versioning and releases](versioning-and-releases.md).

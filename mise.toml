@@ -82,7 +82,7 @@ exit $missing
 """
 
 [tasks.test]
-description = "Test the site: nav, internal links and anchors, the AI disclaimer"
+description = "Test the site (nav, links, anchors, AI disclaimer) and the release setup"
 depends = ["build"]
 run = "python -m unittest discover -s tests -v"
 

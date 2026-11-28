@@ -1,0 +1,42 @@
+name: PR title
+
+# Squash merge turns the PR title into the commit message on main.
+# `edited` re-runs the check when someone fixes the title.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read # clone the repository
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the script is read from the base commit
+          persist-credentials: false
+      - name: Check Conventional Commits format
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          # The title is untrusted input: pass it as data, never inline it in the script.
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # The check comes from the BASE branch, so a PR can't weaken it.
+          if git cat-file -e "$BASE:scripts/check-pr-title.sh" 2>/dev/null; then
+            git show "$BASE:scripts/check-pr-title.sh" > "$RUNNER_TEMP/check-pr-title.sh"
+          else
+            cp scripts/check-pr-title.sh "$RUNNER_TEMP/check-pr-title.sh" # first PR that adds it
+          fi
+          sh "$RUNNER_TEMP/check-pr-title.sh" "$TITLE"

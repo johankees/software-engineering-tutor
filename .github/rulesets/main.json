@@ -31,7 +31,8 @@
           { "context": "Check", "integration_id": 15368 },
           { "context": "Workflow audit (online)", "integration_id": 15368 },
           { "context": "Commit signatures", "integration_id": 15368 },
-          { "context": "Dependency review", "integration_id": 15368 }
+          { "context": "Dependency review", "integration_id": 15368 },
+          { "context": "PR title", "integration_id": 15368 }
         ]
       }
     }

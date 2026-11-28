@@ -1,8 +1,9 @@
 name: Deploy site
 
+# A release deploys the site (release-please.yml calls this workflow).
+# Run it by hand to redeploy the current main.
 on:
-  push:
-    branches: [main]
+  workflow_call:
   workflow_dispatch:
 
 permissions: {}

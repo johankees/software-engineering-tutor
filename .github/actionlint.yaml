@@ -1,0 +1,7 @@
+# actionlint 1.7.12 does not know GitHub's self-repository syntax (`uses: $/...`,
+# July 2026) yet. zizmor requires it, and the repository's SHA-pinning policy
+# treats it as pinned. Remove this when actionlint supports it.
+paths:
+  .github/workflows/release-please.yml:
+    ignore:
+      - 'reusable workflow call "\$/\.github/workflows/pages\.yml" at "uses" is not following the format'

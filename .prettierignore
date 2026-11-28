@@ -1,2 +1,4 @@
 site/
 .cache/
+# Written by release-please.
+CHANGELOG.md

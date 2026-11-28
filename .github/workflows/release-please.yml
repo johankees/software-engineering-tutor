@@ -1,0 +1,55 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# One release run at a time, in order. Never cancel one halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    name: Release PR and tag
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The app key is an environment secret: only runs on main can read it.
+    environment: release
+    permissions: {} # all writes use the app token below, not GITHUB_TOKEN
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      # A PR opened with GITHUB_TOKEN does not start workflows, so the required
+      # checks would never run on the release PR. A GitHub App token does.
+      - id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write # commit to the release branch, create the tag and release
+          permission-pull-requests: write # open and update the release PR
+          permission-issues: write # PR labels live on the issues API
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  # Merging the release PR creates the tag; only then does the site change.
+  deploy:
+    name: Deploy site
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    permissions:
+      contents: read # clone the repository
+      pages: write # publish the site
+      id-token: write # prove the workflow's identity to Pages
+    uses: $/.github/workflows/pages.yml

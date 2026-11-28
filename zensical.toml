@@ -6,6 +6,8 @@ site_dir = "site"
 site_url = "https://johankees.github.io/software-engineering-tutor/"
 repo_url = "https://github.com/johankees/software-engineering-tutor"
 repo_name = "johankees/software-engineering-tutor"
+# release-please sets the version below in each release PR; do not edit it by hand.
+copyright = '<a href="https://github.com/johankees/software-engineering-tutor/blob/main/CHANGELOG.md">Version 0.0.0</a> · Written by AI: it can make mistakes, so verify before you rely on it.' # x-release-please-version
 extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },
@@ -136,6 +138,7 @@ nav = [
     "delivery/ci-pipelines.md",
     "delivery/reproducible-builds.md",
     "delivery/trunk-based-development.md",
+    "delivery/versioning-and-releases.md",
     "delivery/feature-flags.md",
     "delivery/deployment-strategies.md",
     "delivery/gitops.md",

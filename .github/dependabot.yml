@@ -2,10 +2,15 @@
 # Cooldowns let the community find a bad release before we take it.
 # mise.toml/mise.lock are not supported by Dependabot: update them with
 # `mise outdated` and `MISE_LOCKED=0 mise use <tool>@<version>`.
+# Each PR title is a Conventional Commits header (checked by pr-title.yml):
+# "build(deps): ..." or "ci(deps): ...". Neither bumps the site version.
 version: 2
 updates:
   - package-ecosystem: gomod
     directory: /examples/orders
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
       day: monday
@@ -25,6 +30,9 @@ updates:
 
   - package-ecosystem: github-actions
     directory: /
+    commit-message:
+      prefix: ci
+      include: scope
     schedule:
       interval: weekly
     cooldown:
@@ -36,6 +44,9 @@ updates:
 
   - package-ecosystem: docker
     directory: /examples/orders
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
     cooldown:
@@ -43,6 +54,9 @@ updates:
 
   - package-ecosystem: bun
     directory: /
+    commit-message:
+      prefix: build
+      include: scope
     schedule:
       interval: weekly
     cooldown:

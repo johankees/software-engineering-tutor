@@ -68,9 +68,12 @@ jobs:
 
   signatures:
     name: Commit signatures
-    # Dependabot's commits are signed by GitHub, not by a key in our list;
-    # the ruleset's "require signed commits" rule still checks them.
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+    # Dependabot's and the release app's commits are signed by GitHub, not by a
+    # key in our list; the ruleset's "require signed commits" rule still checks them.
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.user.login != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != vars.RELEASE_BOT_LOGIN
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
