@@ -1,0 +1,61 @@
+/* Styles for the EPUB (scripts/build_ebook.py). Readers apply their own
+   fonts and colours; this only adds what the content needs to read well. */
+
+pre {
+  font-size: 0.8em;
+  line-height: 1.3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 0.5em;
+  border: 1px solid #ccc;
+  border-radius: 3px;
+}
+
+.filename {
+  font-family: monospace;
+  font-size: 0.8em;
+  font-weight: bold;
+  margin-top: 1em;
+}
+
+.admonition {
+  margin: 1em 0;
+  padding: 0 0.8em 0.2em;
+  border-left: 4px solid #3f51b5;
+}
+
+.admonition-title {
+  font-weight: bold;
+  margin: 0.6em 0 0.4em;
+}
+
+.admonition.warning,
+.admonition.danger {
+  border-left-color: #ff9100;
+}
+
+.admonition.tip,
+.admonition.success {
+  border-left-color: #00bfa5;
+}
+
+.admonition.question,
+.admonition.example {
+  border-left-color: #7c4dff;
+}
+
+img {
+  max-width: 100%;
+}
+
+table {
+  border-collapse: collapse;
+  font-size: 0.85em;
+}
+
+th,
+td {
+  border: 1px solid #ccc;
+  padding: 0.2em 0.4em;
+  vertical-align: top;
+}

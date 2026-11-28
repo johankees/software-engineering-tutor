@@ -2,7 +2,10 @@
   "name": "software-engineering-tutor",
   "private": true,
   "devDependencies": {
+    "@puppeteer/browsers": "3.3.0",
     "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.1"
+    "mermaid": "12.4.0",
+    "prettier": "3.10.1",
+    "puppeteer-core": "25.19.0"
   }
 }

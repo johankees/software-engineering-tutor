@@ -47,19 +47,27 @@ Every task runs with `mise run <task>`. The `Makefile` wraps each one, so `make 
 | `install`      | Install lint/format tools with bun                                     |
 | `serve`        | Serve the site with live reload                                        |
 | `build`        | Build the static site into `site/`                                     |
+| `ebook`        | Build an EPUB ebook from the site into `.cache/ebook/`                 |
+| `ebook:check`  | Validate the ebook with EPUBCheck (`make ebook-check`)                 |
 | `fmt`          | Format Markdown, YAML and Go code                                      |
 | `fmt:check`    | Check formatting (`make fmt-check`)                                    |
 | `lint`         | Lint Markdown and GitHub workflows (`actionlint`, `zizmor`)            |
 | `make:check`   | Check every mise task has a Makefile target (`make make-check`)        |
-| `test`         | Test the site: nav, internal links and anchors, AI disclaimer          |
+| `test`         | Test the site (nav, links, anchors, AI disclaimer) and the ebook       |
 | `go:check`     | Vet, lint, race-test, `go mod verify`, `govulncheck` (`make go-check`) |
 | `secrets`      | Scan the whole Git history for secrets with `gitleaks`                 |
 | `pre-commit`   | Scan staged changes for secrets (use as a Git pre-commit hook)         |
 | `github:apply` | Apply the GitHub settings and rulesets (`make github-apply`)           |
 | `github:check` | Compare GitHub settings with the repository (`make github-check`)      |
-| `check`        | Format, lint, build, site tests, Go checks and secret scan (CI)        |
+| `check`        | Format, lint, build, tests, ebook check, Go checks, secret scan (CI)   |
 | `pr`           | All checks, then `./commit.sh` if present and executable               |
 | `clean`        | Remove build output                                                    |
+
+## Ebook
+
+`mise run ebook` turns the built site into one EPUB file: the nav order is the chapter order, and the Mermaid diagrams are drawn to SVG. It needs `pandoc` (from `mise install`) and draws the diagrams with headless Chrome, which it downloads once into `.cache/browsers/`. On Debian or Ubuntu, Chrome needs a few system libraries: `sudo apt install libnss3 libasound2t64`. Ubuntu 23.10 and later also block the user namespaces that Chrome's sandbox needs; `sudo sh scripts/chrome-apparmor.sh` allows them for this one Chrome binary (CI does the same). `mise run ebook:check` validates the EPUB with [EPUBCheck](https://www.w3.org/publishing/epubcheck/); it skips the check when EPUBCheck or Java is not installed, except in CI.
+
+Each release attaches the ebook to its [GitHub release](https://github.com/johankees/software-engineering-tutor/releases), with a build provenance attestation. Check a download with `gh attestation verify <file>.epub --repo johankees/software-engineering-tutor`.
 
 ## Contributing and security
 

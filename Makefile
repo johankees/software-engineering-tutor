@@ -2,7 +2,7 @@
 MISE ?= mise
 
 .DEFAULT_GOAL := help
-.PHONY: help install serve build fmt fmt-check lint make-check test go-check secrets pre-commit github-apply github-check check pr clean
+.PHONY: help install serve build ebook ebook-check fmt fmt-check lint make-check test go-check secrets pre-commit github-apply github-check check pr clean
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -16,6 +16,12 @@ serve: ## Serve the site with live reload
 build: ## Build the site into ./site
 	$(MISE) run build
 
+ebook: ## Build an EPUB ebook from the site into .cache/ebook
+	$(MISE) run ebook
+
+ebook-check: ## Validate the ebook with EPUBCheck (skipped if not installed)
+	$(MISE) run ebook:check
+
 fmt: ## Format Markdown, YAML and Go code
 	$(MISE) run fmt
 
@@ -28,7 +34,7 @@ lint: ## Lint Markdown, workflows and Makefile coverage
 make-check: ## Check that every mise task has a Makefile target
 	$(MISE) run make:check
 
-test: ## Test the site: nav, links, anchors, disclaimer
+test: ## Test the site, the ebook and the release setup
 	$(MISE) run test
 
 go-check: ## Vet, lint and race-test the Go reference project

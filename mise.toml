@@ -8,6 +8,9 @@ bun = "1.4.5"
 uv = "0.13.10"
 zizmor = "1.33.1"
 jq = "1.8.2"
+pandoc = "3.14"
+java = "zulu-jre-25.38.201.0"
+"github:w3c/epubcheck" = "5.4.0"
 gh = "2.106.0"
 git-town = "24.2.0"
 cosign = "3.1.6"
@@ -81,9 +84,30 @@ done
 exit $missing
 """
 
+[tasks.ebook]
+description = "Build an EPUB ebook from the site into .cache/ebook"
+depends = ["install", "build"]
+# Draws the diagrams with headless Chrome, downloaded once into .cache/browsers.
+run = "python scripts/build_ebook.py"
+
+[tasks."ebook:check"]
+description = "Validate the ebook with EPUBCheck (skipped if not installed; required in CI)"
+depends = ["ebook"]
+run = """
+jar="$(mise where github:w3c/epubcheck 2>/dev/null || true)/epubcheck.jar"
+if [ -f "$jar" ] && command -v java >/dev/null; then
+  java -jar "$jar" --failonwarnings .cache/ebook/software-engineering-tutor.epub
+elif [ -n "${CI:-}" ]; then
+  echo "ebook:check: EPUBCheck or Java is missing" >&2
+  exit 1
+else
+  echo "ebook:check: skipped; enable with: mise install java github:w3c/epubcheck" >&2
+fi
+"""
+
 [tasks.test]
-description = "Test the site (nav, links, anchors, AI disclaimer) and the release setup"
-depends = ["build"]
+description = "Test the site (nav, links, anchors, AI disclaimer), the ebook and the release setup"
+depends = ["build", "ebook"]
 run = "python -m unittest discover -s tests -v"
 
 [tasks."go:check"]
@@ -119,7 +143,7 @@ run = "bash scripts/github-settings.sh check"
 
 [tasks.check]
 description = "Run all checks (CI entry point)"
-depends = ["fmt:check", "lint", "build", "test", "go:check", "secrets"]
+depends = ["fmt:check", "lint", "build", "test", "ebook:check", "go:check", "secrets"]
 
 [tasks.pr]
 description = "Run all checks, then ./commit.sh if it is present and executable"
