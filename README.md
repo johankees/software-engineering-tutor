@@ -50,12 +50,13 @@ Every task runs with `mise run <task>`. The `Makefile` wraps each one, so `make 
 | `fmt:check`    | Check formatting (`make fmt-check`)                                    |
 | `lint`         | Lint Markdown and GitHub workflows (`actionlint`, `zizmor`)            |
 | `make:check`   | Check every mise task has a Makefile target (`make make-check`)        |
+| `test`         | Test the site: nav, internal links and anchors, AI disclaimer          |
 | `go:check`     | Vet, lint, race-test, `go mod verify`, `govulncheck` (`make go-check`) |
 | `secrets`      | Scan the whole Git history for secrets with `gitleaks`                 |
 | `pre-commit`   | Scan staged changes for secrets (use as a Git pre-commit hook)         |
 | `github:apply` | Apply the GitHub settings and rulesets (`make github-apply`)           |
 | `github:check` | Compare GitHub settings with the repository (`make github-check`)      |
-| `check`        | Format, lint, build, Go checks and secret scan (CI)                    |
+| `check`        | Format, lint, build, site tests, Go checks and secret scan (CI)        |
 | `pr`           | All checks, then `./commit.sh` if present and executable               |
 | `clean`        | Remove build output                                                    |
 

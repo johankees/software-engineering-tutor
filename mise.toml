@@ -81,6 +81,11 @@ done
 exit $missing
 """
 
+[tasks.test]
+description = "Test the site: nav, internal links and anchors, the AI disclaimer"
+depends = ["build"]
+run = "python -m unittest discover -s tests -v"
+
 [tasks."go:check"]
 description = "Vet, lint and race-test the Go reference project"
 dir = "examples/orders"
@@ -114,7 +119,7 @@ run = "bash scripts/github-settings.sh check"
 
 [tasks.check]
 description = "Run all checks (CI entry point)"
-depends = ["fmt:check", "lint", "build", "go:check", "secrets"]
+depends = ["fmt:check", "lint", "build", "test", "go:check", "secrets"]
 
 [tasks.pr]
 description = "Run all checks, then ./commit.sh if it is present and executable"
