@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.2](https://github.com/johankees/software-engineering-tutor/compare/v1.0.1...v1.0.2) (2026-11-28)
+
+
+### Fixes
+
+* **release:** attach the ebook to a draft release, then publish it ([#18](https://github.com/johankees/software-engineering-tutor/issues/18)) ([9c58ca8](https://github.com/johankees/software-engineering-tutor/commit/9c58ca8bc49ee397e003f29560c43eee324f427e))
+
 ## [1.0.1](https://github.com/johankees/software-engineering-tutor/compare/v1.0.0...v1.0.1) (2026-11-28)
 
 
