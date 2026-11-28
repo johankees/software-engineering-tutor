@@ -179,6 +179,7 @@ The release PR is the key idea. **Merging it is the decision to release.** Nothi
 - **`changelog-sections`**: which commit types appear, and under which heading. This matters more than it looks: **release-please only opens a release PR when the notes are not empty**. In the source (`src/strategies/base.ts`) the log line is `No user facing commits found since ... - skipping`. Hidden types never make a release. On a documentation site, `docs` commits are the product, so this site shows them as "Content", and they make a patch release.
 - **`bootstrap-sha`**: where to start the very first changelog. Without it, the first release lists the whole history.
 - **`include-component-in-tag`**: `false` gives plain tags (`v1.4.0`). The default puts the package name in front (`software-engineering-tutor-v1.4.0`), and that no longer matches a tag ruleset for `refs/tags/v*`: the rule protects nothing, and nobody notices. If you change the format after a release, also push the last version under the new name (`git tag -s v1.0.0 <sha of the old tag>`). release-please finds the previous release by its expected tag name; without it, the next changelog starts again at `bootstrap-sha`.
+- **`draft` and `force-tag-creation`**: create the release as a draft, but push the tag at once. This repository turns on **immutable releases**: once a release is published, GitHub rejects new assets (`HTTP 422: Cannot upload assets to an immutable release`), and its tag can never move or be reused. So the workflow attaches the ebook to the draft, and publishes it as the last step. Without `force-tag-creation`, GitHub creates a draft's tag only on publish, and the next release-please run can't find the previous release.
 
 ### The token problem, and why a GitHub App solves it
 
@@ -206,16 +207,16 @@ release-please fits [trunk-based development](trunk-based-development.md) becaus
 
 ### This site's release pipeline
 
-| File                                   | What it does                                                                                                    |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `.github/workflows/pr-title.yml`       | Checks that the PR title is a Conventional Commits header. Required by the `main` ruleset.                      |
-| `.github/workflows/release-please.yml` | On every push to `main`: opens or updates the release PR, or creates the tag and release. Then deploys.         |
-| `.github/workflows/pages.yml`          | Builds and deploys the site. Called by the release workflow, so **the live site is always a released version**. |
-| `release-please-config.json`           | Release type, version files, changelog sections.                                                                |
-| `.release-please-manifest.json`        | The last released version. Written by release-please.                                                           |
-| `version.txt`, `zensical.toml`         | The version, also shown in the footer of every page.                                                            |
-| `CHANGELOG.md`                         | Written by release-please. Excluded from Prettier and markdownlint, because a tool owns its format.             |
-| `tests/test_release.py`                | Checks that the version files agree, and tests the PR title check.                                              |
+| File                                   | What it does                                                                                                                                                  |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/pr-title.yml`       | Checks that the PR title is a Conventional Commits header. Required by the `main` ruleset.                                                                    |
+| `.github/workflows/release-please.yml` | On every push to `main`: opens or updates the release PR, or creates the tag and a draft release. Then deploys, attaches the ebook and publishes the release. |
+| `.github/workflows/pages.yml`          | Builds and deploys the site. Called by the release workflow, so **the live site is always a released version**.                                               |
+| `release-please-config.json`           | Release type, version files, changelog sections.                                                                                                              |
+| `.release-please-manifest.json`        | The last released version. Written by release-please.                                                                                                         |
+| `version.txt`, `zensical.toml`         | The version, also shown in the footer of every page.                                                                                                          |
+| `CHANGELOG.md`                         | Written by release-please. Excluded from Prettier and markdownlint, because a tool owns its format.                                                           |
+| `tests/test_release.py`                | Checks that the version files agree, and tests the PR title check.                                                                                            |
 
 The one-time setup needs a repository admin:
 
