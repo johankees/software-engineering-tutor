@@ -133,6 +133,15 @@ nav = [
     "observability/slos-and-alerting.md",
     "observability/profiling.md",
   ] },
+  { "Testing and validation" = [
+    "testing/index.md",
+    "testing/specs-as-tests.md",
+    "testing/properties-and-fuzzing.md",
+    "testing/mutation-testing.md",
+    "testing/static-analysis.md",
+    "testing/quality-gates.md",
+    "testing/testing-in-production.md",
+  ] },
   { "CI/CD and delivery" = [
     "delivery/index.md",
     "delivery/ci-pipelines.md",

@@ -18,6 +18,7 @@ It covers:
 - **Databases**: PostgreSQL storage, indexes, transactions, MVCC, query planning, migrations, Go and SQL, replication.
 - **Distributed systems**: failures, time, consistency, retries, messaging, outbox and sagas, Raft, caching.
 - **Observability**: logs, metrics, traces, SLOs and alerting, profiling.
+- **Testing and validation**: specifications as tests, properties and fuzzing, mutation testing, static analysis, quality gates, testing in production without QA or UAT.
 - **CI/CD and delivery**: pipelines, reproducible builds, trunk-based development, versioning and releases (SemVer, Conventional Commits, release-please), feature flags, deployments, GitOps, IaC.
 - **Security**: threat modeling, cryptography, authentication, authorization, secrets, supply chain, web and API security.
 - **Secure delivery**: GitHub repository settings, signed commits and tags, GitHub Actions security, third-party dependencies, artifact signing and attestations, a secure pipeline from commit to deploy.

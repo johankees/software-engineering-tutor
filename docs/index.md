@@ -89,6 +89,12 @@ Each chapter starts with how a thing works inside, then shows how to use it well
 
     Logs, metrics, traces and profiles, connected, and alerts based on SLOs.
 
+- :lucide-flask-conical:{ .lg } [Testing and validation](testing/index.md)
+
+    ***
+
+    Specs as tests, properties, mutation testing, static analysis, quality gates and testing in production.
+
 - :lucide-rocket:{ .lg } [CI/CD and delivery](delivery/index.md)
 
     ***
