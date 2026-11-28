@@ -178,6 +178,7 @@ The release PR is the key idea. **Merging it is the decision to release.** Nothi
 
 - **`changelog-sections`**: which commit types appear, and under which heading. This matters more than it looks: **release-please only opens a release PR when the notes are not empty**. In the source (`src/strategies/base.ts`) the log line is `No user facing commits found since ... - skipping`. Hidden types never make a release. On a documentation site, `docs` commits are the product, so this site shows them as "Content", and they make a patch release.
 - **`bootstrap-sha`**: where to start the very first changelog. Without it, the first release lists the whole history.
+- **`include-component-in-tag`**: `false` gives plain tags (`v1.4.0`). The default puts the package name in front (`software-engineering-tutor-v1.4.0`), and that no longer matches a tag ruleset for `refs/tags/v*`: the rule protects nothing, and nobody notices. If you change the format after a release, also push the last version under the new name (`git tag -s v1.0.0 <sha of the old tag>`). release-please finds the previous release by its expected tag name; without it, the next changelog starts again at `bootstrap-sha`.
 
 ### The token problem, and why a GitHub App solves it
 

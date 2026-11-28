@@ -6,6 +6,7 @@
     ".": {
       "release-type": "simple",
       "package-name": "software-engineering-tutor",
+      "include-component-in-tag": false,
       "initial-version": "1.0.0",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "generic", "path": "zensical.toml" }],
