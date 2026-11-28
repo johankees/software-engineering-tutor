@@ -70,12 +70,7 @@ jobs:
 
   signatures:
     name: Commit signatures
-    # Dependabot's and the release app's commits are signed by GitHub, not by a
-    # key in our list; the ruleset's "require signed commits" rule still checks them.
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.user.login != 'dependabot[bot]' &&
-      github.event.pull_request.user.login != vars.RELEASE_BOT_LOGIN
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -92,11 +87,22 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_USER: ${{ github.event.pull_request.user.login }}
+          PR_USER_ID: ${{ github.event.pull_request.user.id }}
+          RELEASE_BOT: ${{ vars.RELEASE_BOT_LOGIN }}
         run: |
           # Trust list and script come from the BASE branch, not from the PR.
           git show "$BASE:.github/allowed_signers" > "$RUNNER_TEMP/allowed_signers"
           git show "$BASE:scripts/verify-signatures.sh" > "$RUNNER_TEMP/verify-signatures.sh"
           git config gpg.ssh.allowedSignersFile "$RUNNER_TEMP/allowed_signers"
+          # GitHub signs the commits of Dependabot and the release app with its
+          # web-flow key. Accept that key only for the bot's own commits.
+          if [ "$PR_USER" = "dependabot[bot]" ] || [ "$PR_USER" = "$RELEASE_BOT" ]; then
+            export GNUPGHOME="$RUNNER_TEMP/gnupg"
+            mkdir -m 700 "$GNUPGHOME"
+            git show "$BASE:.github/web-flow.gpg" | gpg --batch --quiet --import
+            export BOT_EMAIL="$PR_USER_ID+$PR_USER@users.noreply.github.com"
+          fi
           sh "$RUNNER_TEMP/verify-signatures.sh" "$BASE" "$HEAD"
 
   dependency-review:

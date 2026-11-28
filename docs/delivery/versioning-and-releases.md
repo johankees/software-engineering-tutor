@@ -220,7 +220,7 @@ The one-time setup needs a repository admin:
 
 1. Create a GitHub App (Settings → Developer settings → GitHub Apps). No webhook. Repository permissions: Contents, Pull requests and Issues, all "Read and write". Install it on this repository only.
 2. Generate a private key. Store it as the secret `RELEASE_APP_PRIVATE_KEY` in the `release` environment. Then delete the downloaded file.
-3. Set the repository variables `RELEASE_APP_CLIENT_ID` (the app's client ID), `RELEASE_APP_ID` (its numeric app ID, for the tag ruleset) and `RELEASE_BOT_LOGIN` (`<app-slug>[bot]`, so that the `Commit signatures` job skips the app's GitHub-signed commits, as it does for Dependabot).
+3. Set the repository variables `RELEASE_APP_CLIENT_ID` (the app's client ID), `RELEASE_APP_ID` (its numeric app ID, for the tag ruleset) and `RELEASE_BOT_LOGIN` (`<app-slug>[bot]`, so that the `Commit signatures` job accepts the app's GitHub-signed commits, as it does for Dependabot's).
 4. Run `make github-apply`. It creates the `release` environment for `main` only, allows `googleapis/release-please-action`, adds the app to the tag ruleset's bypass list, and requires the `PR title` check.
 
 <!-- TODO(real-output): after the first merge with this setup, capture the release PR (gh pr view release-please--branches--main --json title,files), its checks (gh pr checks), and `gh release view v1.0.0`. Needs the GitHub App and a push to main: not reproducible in this session. -->
