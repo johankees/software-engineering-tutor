@@ -184,6 +184,8 @@ That is author, committer and signer as three different identities in one commit
 
 So with "require signed commits", plan on **merge commit** or **squash**. For a linear history with the author's own signatures, rebase locally, sign, and push the fast-forward yourself (GitHub's documented workaround). Stacked pull requests (generally available since October 2026) are an exception: the **Rebase stack** action creates signed replacement commits. That is a separate feature, not the **Rebase and merge** button.
 
+The same applies **before** the merge. With "require branches to be up to date", GitHub offers **Update branch** on a PR that is behind, in two forms. **Update with merge commit** adds a merge commit to the PR branch, and GitHub signs it with web-flow. **Update with rebase** re-creates every commit on the branch, unsigned and with you as the committer. After that, the PR can't merge: GitHub's rule sees unsigned commits. To fix it, re-sign the commits locally and force-push, or, for a bot's PR, have the bot re-create its branch. Prefer **Update with merge commit**: with squash merge, the merge commit doesn't reach the base branch anyway.
+
 ### A local rebase drops signatures too
 
 A rebase makes new commit objects. The `gpgsig` header is part of the old object, so it can't move. Here is a local clone of this repository; rebasing the last two commits without signing:
@@ -506,6 +508,7 @@ Old commits keep verifying; new commits must use the new key. But be precise abo
 - **Reading "Verified" as "written by the author".** It means a known key signed it, and GitHub matched the **committer** email. On a squash merge, the signer is GitHub.
 - **No vigilant mode.** Without it, an unsigned commit in your name shows no badge, and nobody notices the missing badge.
 - **"Require signed commits" plus "Rebase and merge".** GitHub can't sign the rebased copies. Use merge or squash, or rebase and push locally.
+- **"Update branch" with rebase.** GitHub re-creates the PR's commits without signatures, and the PR is blocked. Use **Update with merge commit**.
 - **Rebasing other people's signed commits.** Their signatures are gone; at best the commits carry yours.
 - **Lightweight release tags.** No tagger, no signature, and easy to move. Use `git tag -s` and a tag ruleset.
 - **`git verify-commit` for gitsign.** It doesn't check who signed. Use `gitsign verify` with identity and issuer.
