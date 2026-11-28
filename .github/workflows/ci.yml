@@ -36,7 +36,7 @@ jobs:
         with:
           version: 2026.11.14
           sha256: 6fa596291e9758106f761fea4f8e7fac6c3e7ff4714d5c0b9a76e16068db14f6
-          install_args: python pipx:zensical go golangci-lint actionlint zizmor gitleaks bun uv
+          install_args: python pipx:zensical go golangci-lint actionlint zizmor gitleaks bun uv pandoc java github:w3c/epubcheck
           # PR runs must not write caches that main reads (cache poisoning).
           cache_save: ${{ github.event_name == 'push' }}
       - run: mise run check
@@ -113,6 +113,9 @@ jobs:
           fail-on-severity: moderate
           fail-on-scopes: runtime, development
           allow-licenses: MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0
+          # mermaid (ebook diagrams, a dev tool) needs these two; each is allowed
+          # by name, the license list above stays as it is.
+          allow-dependencies-licenses: pkg:npm/elkjs, pkg:npm/robust-predicates
           deny-packages: pkg:golang/github.com/boltdb-go/bolt
           show-openssf-scorecard: true
           warn-on-openssf-scorecard-level: 3
