@@ -158,7 +158,7 @@ sequenceDiagram
     participant C as orderctl (client)
     participant AS as Dex (authorization server)
     participant RS as ordersd (resource server)
-    C->>C: verifier = random; challenge = SHA256(verifier)
+    C->>C: verifier = random#59; challenge = SHA256(verifier)
     C->>U: open /auth?client_id&redirect_uri&state&code_challenge
     U->>AS: GET /auth ...
     AS->>U: login page (password, passkey, SSO)
