@@ -11,3 +11,5 @@ config:
 ignores:
   - site/**
   - node_modules/**
+  # Written by release-please.
+  - CHANGELOG.md
