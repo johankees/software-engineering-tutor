@@ -69,4 +69,5 @@ Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[MIT](LICENSE)
+- **Content** (everything in `docs/`, the site and the ebook): [CC0 1.0](LICENSE-CONTENT). It is in the public domain: copy, change, translate or sell it, with or without credit.
+- **Code** (the Go project in `examples/`, the scripts, workflows and build files): [MIT](LICENSE).

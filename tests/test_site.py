@@ -84,6 +84,12 @@ class TestSource(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn(DISCLAIMER, readme)
 
+    def test_content_is_public_domain(self):
+        # The content is CC0; the footer of every page says so.
+        self.assertIn("CC0 1.0 Universal", (ROOT / "LICENSE-CONTENT").read_text(encoding="utf-8"))
+        self.assertIn("[CC0 1.0](LICENSE-CONTENT)", (ROOT / "README.md").read_text(encoding="utf-8"))
+        self.assertIn("creativecommons.org/publicdomain/zero/1.0/", CONFIG["copyright"])
+
     def test_home_page_states_ai_disclaimer(self):
         home = (DOCS / "index.md").read_text(encoding="utf-8")
         self.assertIn(f'!!! warning "All content on this site was {DISCLAIMER}"', home)
