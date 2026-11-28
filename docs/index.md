@@ -6,6 +6,13 @@ hide:
   - toc
 ---
 
+!!! warning "All content on this site was written by AI"
+
+    Every page, example and diagram on this site was created with AI tools. AI can make
+    mistakes: a command may be wrong, a version may be out of date, or an explanation may be
+    incomplete. Do not take anything here verbatim. Check important facts against the official
+    documentation, and run commands in a safe place before you rely on them.
+
 ## What you will learn
 
 Each chapter starts with how a thing works inside, then shows how to use it well in real projects. Read them in order, or start with the chapter you need today.

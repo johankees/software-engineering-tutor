@@ -2,6 +2,9 @@
 
 A personal training site about software engineering, built with [Zensical](https://zensical.org).
 
+> [!WARNING]
+> **All content in this repository was written by AI.** That includes every page, code example, diagram and command output. AI can make mistakes: a command may be wrong, a version may be out of date, or an explanation may be incomplete. Do not take anything here verbatim. Check important facts against the official documentation, and run commands in a safe place before you rely on them.
+
 It covers:
 
 - **Fundamentals**: registers, stack, heap, memory, encodings, and more.
