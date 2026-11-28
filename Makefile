@@ -2,7 +2,7 @@
 MISE ?= mise
 
 .DEFAULT_GOAL := help
-.PHONY: help install serve build fmt fmt-check lint make-check go-check secrets pre-commit github-apply github-check check pr clean
+.PHONY: help install serve build fmt fmt-check lint make-check test go-check secrets pre-commit github-apply github-check check pr clean
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F ':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
@@ -27,6 +27,9 @@ lint: ## Lint Markdown, workflows and Makefile coverage
 
 make-check: ## Check that every mise task has a Makefile target
 	$(MISE) run make:check
+
+test: ## Test the site: nav, links, anchors, disclaimer
+	$(MISE) run test
 
 go-check: ## Vet, lint and race-test the Go reference project
 	$(MISE) run go:check
