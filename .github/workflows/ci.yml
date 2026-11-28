@@ -39,6 +39,8 @@ jobs:
           install_args: python pipx:zensical go golangci-lint actionlint zizmor gitleaks bun uv pandoc java github:w3c/epubcheck
           # PR runs must not write caches that main reads (cache poisoning).
           cache_save: ${{ github.event_name == 'push' }}
+      # The ebook's headless Chrome needs user namespaces for its sandbox.
+      - run: sudo sh scripts/chrome-apparmor.sh
       - run: mise run check
 
   workflow-audit:

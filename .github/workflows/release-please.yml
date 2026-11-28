@@ -84,6 +84,8 @@ jobs:
           install_args: python pipx:zensical uv bun pandoc java github:w3c/epubcheck
           # The released ebook starts from clean downloads, not from a cache.
           cache: false
+      # The ebook's headless Chrome needs user namespaces for its sandbox.
+      - run: sudo sh scripts/chrome-apparmor.sh
       - run: mise run ebook:check # builds the ebook, then validates it
       - run: mv .cache/ebook/software-engineering-tutor.epub "software-engineering-tutor-$TAG.epub"
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

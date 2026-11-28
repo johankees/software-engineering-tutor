@@ -65,7 +65,7 @@ Every task runs with `mise run <task>`. The `Makefile` wraps each one, so `make 
 
 ## Ebook
 
-`mise run ebook` turns the built site into one EPUB file: the nav order is the chapter order, and the Mermaid diagrams are drawn to SVG. It needs `pandoc` (from `mise install`) and draws the diagrams with headless Chrome, which it downloads once into `.cache/browsers/`. On Debian or Ubuntu, Chrome needs a few system libraries: `sudo apt install libnss3 libasound2t64`. `mise run ebook:check` validates the EPUB with [EPUBCheck](https://www.w3.org/publishing/epubcheck/); it skips the check when EPUBCheck or Java is not installed, except in CI.
+`mise run ebook` turns the built site into one EPUB file: the nav order is the chapter order, and the Mermaid diagrams are drawn to SVG. It needs `pandoc` (from `mise install`) and draws the diagrams with headless Chrome, which it downloads once into `.cache/browsers/`. On Debian or Ubuntu, Chrome needs a few system libraries: `sudo apt install libnss3 libasound2t64`. Ubuntu 23.10 and later also block the user namespaces that Chrome's sandbox needs; `sudo sh scripts/chrome-apparmor.sh` allows them for this one Chrome binary (CI does the same). `mise run ebook:check` validates the EPUB with [EPUBCheck](https://www.w3.org/publishing/epubcheck/); it skips the check when EPUBCheck or Java is not installed, except in CI.
 
 Each release attaches the ebook to its [GitHub release](https://github.com/johankees/software-engineering-tutor/releases), with a build provenance attestation. Check a download with `gh attestation verify <file>.epub --repo johankees/software-engineering-tutor`.
 
