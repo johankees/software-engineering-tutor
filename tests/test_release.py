@@ -64,6 +64,19 @@ class TestVersion(unittest.TestCase):
         ruleset = json.loads((ROOT / ".github/rulesets/release-tags.json").read_text(encoding="utf-8"))
         self.assertEqual(ruleset["conditions"]["ref_name"]["include"], ["refs/tags/v*"])
 
+    def test_release_starts_as_draft_with_tag(self):
+        # Published releases are immutable, so the ebook must be attached to a
+        # draft. The tag must exist at once, or release-please loses track.
+        config = json.loads((ROOT / "release-please-config.json").read_text(encoding="utf-8"))
+        self.assertIs(config.get("draft"), True)
+        self.assertIs(config.get("force-tag-creation"), True)
+
+    def test_workflow_publishes_after_upload(self):
+        workflow = (ROOT / ".github/workflows/release-please.yml").read_text(encoding="utf-8")
+        upload = workflow.index("gh release upload")
+        self.assertGreater(workflow.index("gh release edit", upload), upload)
+        self.assertIn("--draft=false", workflow[upload:])
+
 
 class TestPRTitle(unittest.TestCase):
     def test_valid_titles(self):
