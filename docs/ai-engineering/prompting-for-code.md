@@ -274,7 +274,7 @@ sequenceDiagram
     You->>You: review test against the spec
     You->>Go: run it
     Go-->>You: red (does not compile / fails)
-    You->>M: "make it pass; do not edit the test"
+    You->>M: "make it pass#59; do not edit the test"
     M->>Go: draft, run tests
     Go-->>M: one case fails
     M->>Go: fix, run tests

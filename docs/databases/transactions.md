@@ -29,9 +29,9 @@ sequenceDiagram
     participant A as Transaction A
     participant DB as PostgreSQL
     participant B as Transaction B
-    A->>DB: BEGIN; SELECT stock → 10
-    B->>DB: BEGIN; SELECT stock → 10
-    A->>DB: UPDATE stock = 9; COMMIT
+    A->>DB: BEGIN#59; SELECT stock → 10
+    B->>DB: BEGIN#59; SELECT stock → 10
+    A->>DB: UPDATE stock = 9#59; COMMIT
     B->>DB: UPDATE stock = 9 (waits for A's row lock)
     Note over B,DB: Read Committed: B's update runs, stock = 9<br/>Repeatable Read: ERROR 40001
     B->>DB: COMMIT
