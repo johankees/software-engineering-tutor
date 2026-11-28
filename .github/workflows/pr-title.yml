@@ -8,9 +8,10 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: pr-title-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+# No `concurrency` group: a push and a title/body edit often land together
+# (release-please does both). Cancelling one run left a cancelled "PR title"
+# as the newest check suite, which blocks the required check. The job is short,
+# so let every run finish.
 
 jobs:
   title:
