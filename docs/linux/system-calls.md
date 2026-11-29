@@ -79,6 +79,13 @@ $ grep -c '^#define __NR_' /usr/include/x86_64-linux-gnu/asm/unistd_64.h
 
 About 370 calls. You need maybe 40 of them in daily life. Keep `futex` (202) and `epoll_pwait` (281) in mind: you will see them in every Go process below.
 
+??? term "futex"
+
+    A **futex** ("fast user-space mutex") is the kernel's basic tool for waiting. Taking a free lock
+    needs no system call at all. Only a thread that must **wait** calls `futex` to sleep in the
+    kernel, and the thread that releases the lock calls it to wake the sleeper. The Go runtime
+    uses futexes to park idle threads.
+
 !!! note "Other CPUs, other numbers"
 
     The numbers are per architecture. On arm64 `write` is 64, not 1, and the registers are `X8` for
@@ -277,6 +284,12 @@ $ go run .
 
 Five functions on this 5.15 kernel. The address is different on every run: that is address space layout randomization (ASLR) at work.
 
+??? term "ELF"
+
+    **ELF** (Executable and Linkable Format) is the file format of programs and shared libraries on
+    Linux. An ELF file has a header, sections with machine code and data, and a symbol table that
+    names the functions in it. `go build` on Linux writes an ELF file.
+
 The Go runtime finds `__vdso_clock_gettime` at start-up and uses it for `time.Now()` and for its own timers. In the runtime source (`runtime/vdso_linux_amd64.go`) it also looks for `__vdso_getrandom`, which newer kernels (6.11 and later) export for fast random numbers. This kernel doesn't have it, so Go falls back to the `getrandom` system call.
 
 !!! warning "The vDSO only helps if the clock source allows it"
@@ -393,6 +406,13 @@ What the numbers say (on this WSL2 laptop; yours will differ, but the ratios wil
 - **Entering and leaving the kernel costs about 200 ns here**, even when the kernel does nothing. That is `getpid`.
 - **The vDSO is 7× faster than the same clock as a system call**, and `time.Now()` even reads _two_ clocks (wall clock and monotonic clock; the runtime's `time_linux_amd64.s` calls the vDSO with `CLOCK_REALTIME` and then `CLOCK_MONOTONIC`). Caching `time.Now()` is almost never worth the bugs it causes.
 - **Buffering is an 80× win** for small writes. `bufio.Writer` turns 4096 one-byte writes into one `write` system call. This answers the logger question: a logger that calls `write` per line, with a mutex around it, pays the full system call cost on every request. Buffer it, or make sure the log library does.
+
+??? term "Wall clock and monotonic clock"
+
+    The **wall clock** is the time of day, like a clock on the wall. It can jump: NTP corrects it,
+    or an admin sets it. The **monotonic clock** only counts forward from some fixed point, such as
+    boot. Use the wall clock for timestamps and the monotonic clock to measure durations. Go's
+    `time.Now()` holds both, and `time.Since` uses the monotonic one.
 
 !!! tip "Count calls, not bytes"
 
@@ -674,7 +694,20 @@ Entering the kernel costs about 200 ns. The work the kernel does after that can 
 | `mmap`, `munmap`, `madvise`      | Change page tables; `munmap` may need to stop other CPUs' TLB caches                 |
 | `clone`, `execve`                | Create a thread or replace a whole program                                           |
 
+??? term "NFS and FUSE"
+
+    **NFS** (Network File System) makes files on another machine look like local files. Each file
+    operation can be a network round trip. **FUSE** (Filesystem in Userspace) lets a normal program
+    implement a filesystem, like `sshfs` or an S3 mount. Each call goes from the kernel to that
+    program and back.
+
 One case is specific to Go: DNS lookups through the C library (when cgo is on and Go picks the `cgo` resolver) run in a C call, which **always** holds a thread. A slow DNS server then shows up as many threads. The pure Go resolver uses the netpoller instead.
+
+??? term "cgo"
+
+    **cgo** lets Go code call C code. It is on by default when a C compiler is available. While a C
+    function runs, it holds one OS thread for itself, because the Go scheduler can't pause C code.
+    Build with `CGO_ENABLED=0` to turn it off.
 
 ## Traps
 

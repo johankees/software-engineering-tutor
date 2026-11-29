@@ -23,6 +23,13 @@ Brendan Gregg calls this the **USE method**. For every **resource**, check:
 - **S**aturation: how much work is **waiting** for it? (Threads in the run queue, requests in a socket backlog, pages swapped out.)
 - **E**rrors: is anything failing? (Dropped packets, OOM kills, `EMFILE` "too many open files".)
 
+??? term "Swap"
+
+    **Swap** is disk space that the kernel uses as extra RAM. When memory is short, it writes rarely
+    used memory pages to swap and reads them back when they are touched. Reading from disk is
+    thousands of times slower than RAM, so a box that swaps a lot gets very slow. Many servers and
+    Kubernetes nodes run without swap.
+
 ```mermaid
 flowchart LR
     A[Symptom: slow / failing] --> B{For each resource}
@@ -252,6 +259,12 @@ The `STAT` column is the process state, plus flags:
 
 Flags after the letter: `s` session leader, `l` multi-threaded, `+` in the foreground process group, `N` low priority (positive nice value), `<` high priority. `ordersd` is `SNl`: sleeping, niced, multi-threaded. (Processes started from the background shell on this machine got nice 5. That detail comes back in `top`.)
 
+??? term "Nice value"
+
+    The **nice value** sets a process's CPU priority, from -20 (highest) to 19 (lowest). The default
+    is 0. A "nicer" process gets a smaller share of the CPU when the CPUs are busy. `nice -n 5 cmd`
+    starts a program with it, and `renice` changes it. Only root may lower it.
+
 A count of states over the whole box is a quick health check:
 
 ```console
@@ -301,6 +314,13 @@ MiB Swap:   4096.0 total,   4096.0 free,      0.0 used.  11475.7 avail Mem
 `-b` (batch) and `-n1` (one round) make `top` print and exit, which is what you want in scripts and in notes for a postmortem. `%CPU` is per CPU: 572.7 means almost six CPUs.
 
 Look at the `%Cpu(s)` line. It splits time more finely than `vmstat`: `us` user, `sy` system, **`ni` user time of niced processes**, `id`, `wa`, `hi`/`si` hardware/software interrupts, `st` steal. Because `ordersd` runs at nice 5, its user time shows as `ni 30.9`, not `us`. `vmstat` adds nice time into `us`. Same machine, same moment, different labels. And `si 21.1`: a fifth of the CPU went to software interrupts, which here is the kernel moving bytes over the loopback network.
+
+??? term "Interrupts"
+
+    A **hardware interrupt** is a signal from a device (network card, disk, timer) that makes the CPU
+    stop its current work and run a kernel handler. The handler does the urgent part, and leaves the
+    rest as a **software interrupt** (softirq), such as processing received network packets. High
+    `si` time means a lot of network work.
 
 Useful keys in interactive `top`: `1` per-CPU lines, `H` threads instead of processes, `P`/`M` sort by CPU/memory, `c` full command line. In batch mode, `-H` shows threads and `-p` picks a process:
 
@@ -465,6 +485,13 @@ TcpExtListenDrops               0                  0.0
 
 `ss -o` adds timers (keep-alive, retransmit, `TIME-WAIT`), and `ss -i` adds TCP internals like RTT and congestion window. The [Networking](../networking/index.md) chapter goes deeper into TCP states.
 
+??? term "TCP handshake"
+
+    Before any data flows, TCP opens a connection with three packets: `SYN` from the client,
+    `SYN-ACK` from the server, `ACK` from the client. The kernel does this on its own. Then the
+    connection waits in the listen queue until the program calls `accept()`. See
+    [the listen backlog](../networking/tcp.md#the-listen-backlog-two-queues-before-accept).
+
 `lsof` ("list open files") shows **every** file descriptor of a process: files, sockets, pipes, the binary itself and mapped libraries. `-i` limits it to network sockets, `-a` means "and" (by default, options are OR-ed), `-nP` skips name lookups:
 
 ```console
@@ -496,6 +523,12 @@ No OOM kills, no hung tasks. Only messages from WSL's file sharing. Three notes:
 - Many distributions set `kernel.dmesg_restrict = 1`, and then `dmesg` needs root (`sudo dmesg`). On this machine it is 0, so it worked as a normal user. `journalctl -k` reads the same messages through journald ([systemd](systemd.md)), with permission set by journal groups.
 - `-T` converts kernel timestamps to wall-clock time, but the conversion ignores time spent suspended, so it can drift on laptops and VMs. Use `journalctl -k` when the exact time matters.
 - An OOM kill looks like `Out of memory: Killed process 1234 (ordersd) ...` (or `Memory cgroup out of memory` for a container). If your service restarts "for no reason", grep for it first.
+
+??? term "Segfault"
+
+    A **segfault** (segmentation fault) happens when a process reads or writes memory it has no
+    access to. The CPU stops it, and the kernel sends it `SIGSEGV`. In Go, the runtime turns a nil
+    pointer dereference into a panic. A segfault in C code (through cgo) crashes the whole process.
 
 ## Under the hood: `perf` and eBPF
 

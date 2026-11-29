@@ -547,6 +547,13 @@ About **50× slower**, nearly all of it in the two `fsync` calls waiting for the
     flushes early (`auto_da_alloc`), which hides many bugs. Don't rely on it: it is ext4-only,
     other filesystems (XFS, overlayfs, network filesystems) behave differently.
 
+??? term "Journal"
+
+    A **journaling** filesystem writes each planned change to its metadata into a log, the
+    **journal**, before it changes the real structures. After a crash, it replays or drops the
+    unfinished entries, so the filesystem stays consistent. The journal protects the filesystem's
+    structure. It does not make your own writes durable: that is what `fsync` is for.
+
 ## Under the hood: mounts
 
 Linux has **one** tree of directories, starting at `/`. Each filesystem (a disk partition, a `tmpfs` in RAM, `/proc`, an NFS share) is **mounted** on a directory in that tree. The kernel keeps a mount table per process (per mount namespace, to be exact), and `/proc/self/mountinfo` shows it:
@@ -575,6 +582,19 @@ The fields of the first line:
 | super options   | `rw,discard,...,data=ordered` | Options of the filesystem itself                                       |
 
 Options to recognise: `ro`; `noexec` (no programs run from here; `/proc` and `/sys` have it); `nosuid` (setuid bits are ignored); `nodev` (device files don't work); `relatime` (update `Access` time only if it is older than `Modify` or more than a day old, to avoid a disk write on every read); `noatime` (never update it).
+
+??? term "Device file"
+
+    A **device file** in `/dev` stands for a driver, not for data on a disk. A **block device**
+    (`/dev/sda`) is read in fixed-size blocks and can hold a filesystem. A **character device**
+    (`/dev/null`, a terminal) is a stream of bytes. The **major** number picks the driver, and the
+    **minor** number picks the device.
+
+??? term "setuid"
+
+    **setuid** is a permission bit on a program file. When it is set, the program runs as the
+    **owner** of the file, not as the user who started it. `passwd` is setuid root, so any user can
+    change their own password. Because it is so powerful, `nosuid` and `NoNewPrivileges=` turn it off.
 
 `findmnt` prints the same table as a tree, and is easier to read:
 
@@ -688,6 +708,12 @@ append again:  0.00 s
 ```
 
 One byte cost 0.45 s and 513 MB of new disk, because the first write copied the whole file up. The second write was instant. **Never put a database file in an image layer and write to it in the container.** Put it on a volume: a plain bind mount, no overlay.
+
+??? term "Bind mount"
+
+    A **bind mount** makes an existing directory (or file) appear at a second place in the tree:
+    `mount --bind /data /mnt/x`. Both paths show the same files, and nothing is copied. Docker's
+    `-v /host/path:/path` and Kubernetes `hostPath` volumes are bind mounts.
 
 Real containers work the same way. Here is the root mount inside a Docker container on this machine (the long snapshot directory is shortened to `$S` with `sed`):
 

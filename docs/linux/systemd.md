@@ -135,6 +135,12 @@ After=docker.socket containerd.service sysinit.target network-online.target syst
 | `forking` | The first process exited, leaving a daemon behind      | Old C daemons that fork themselves |
 | `oneshot` | The process **exited** successfully                    | Scripts: migrations, setup steps   |
 
+??? term "Daemon"
+
+    A **daemon** is a background process with no terminal that provides a service, like `sshd` or
+    `dockerd`. Old daemons detach themselves: they fork, and the parent exits. Under systemd that is
+    not needed: the program stays in the foreground, and systemd runs it in the background.
+
 `Type=notify` uses a tiny protocol (`sd_notify(3)`): systemd puts the path of a Unix datagram socket in `$NOTIFY_SOCKET`, and the service writes `READY=1` to it. No library needed:
 
 ```go
@@ -196,6 +202,13 @@ $ systemctl --user status ready-notify --no-pager | head -7
 With `Type=exec`, systemd calls it "started" after 20 ms, while the program is still warming up. With `Type=notify`, it waits the full 2 seconds for `READY=1`, and shows our `STATUS=` text. Anything ordered `After=ready-notify.service` now really starts after warm-up. If `READY=1` never comes, systemd fails the start after `TimeoutStartSec=` (90 s by default).
 
 `ordersd` does not send `READY=1`, so it uses `Type=exec`. Its `/readyz` endpoint plays the same role for load balancers.
+
+??? term "Unix socket"
+
+    A **Unix socket** (Unix domain socket) connects processes on the same machine. It has a file
+    path as its address, not an IP address and port, and the data never touches the network stack.
+    Like network sockets, it comes as a stream (like TCP) or as datagrams (single messages).
+    Docker's `/var/run/docker.sock` is one.
 
 ## Try it: `ordersd` as a user service
 
@@ -491,6 +504,11 @@ With **socket activation**, systemd creates the listening socket itself, and sta
 - **No lost connections on restart.** The socket stays open while the service restarts. New connections wait in the kernel's accept queue instead of getting `connection refused`.
 - **Privileged ports without privileges.** systemd (root) binds port 443, the service runs as a normal user.
 - **Lazy start, and no ordering.** Clients may connect before the service is up; the kernel queues them.
+
+??? term "Privileged port"
+
+    Ports below 1024 are **privileged**: only a process with `CAP_NET_BIND_SERVICE` (root has it) may
+    bind them. The sysctl `net.ipv4.ip_unprivileged_port_start` moves that border.
 
 The protocol (`sd_listen_fds(3)`) is two environment variables: `LISTEN_FDS` (how many fds, starting at 3) and `LISTEN_PID` (the PID they are meant for, so a child does not take them by mistake). In Go:
 
