@@ -458,6 +458,10 @@ $ actionlint
 
 There is one more finding. When `shellcheck` is on the `PATH`, `actionlint` runs it on every `run:` script. Quote the variable (`> "test-$GITHUB_RUN_ID.log"`) and the output is empty again.
 
+??? term "ShellCheck"
+
+    A linter for shell scripts. It finds the mistakes that make scripts break on unusual input: missing quotes around variables (a file name with a space becomes two arguments), `cd` without a check, and commands that behave differently in `sh` and `bash`. Each warning has a code like `SC2086` with a page that explains it.
+
 Notice what `actionlint` did **not** complain about: `actions/setup-go@v6` is still a tag, not a commit. That's a policy choice, not a syntax error. The next section covers it.
 
 ## Keeping CI trustworthy

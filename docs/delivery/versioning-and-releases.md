@@ -187,6 +187,10 @@ The obvious token is the workflow's own `GITHUB_TOKEN`. It doesn't work here, fo
 
 A long-lived personal access token would work, and is the wrong answer: it acts as you, on all your repositories, until it expires. The right answer is a **GitHub App** (see [Configuring a GitHub repository](../secure-delivery/github-repositories.md)):
 
+??? term "Personal access token"
+
+    A token that a person creates in their GitHub settings, to use instead of a password in scripts and tools. It acts as that person: anything it does looks like they did it, and it can reach every repository they can, within the scopes chosen when it was created. If it leaks, it works for whoever holds it until it expires or is revoked.
+
 - It is installed on **one** repository, with **only** the permissions it needs: contents (write) for the release branch, tag and release; pull requests (write); issues (write) for labels.
 - The workflow exchanges the app's private key for an **installation token that lives one hour**, with `actions/create-github-app-token`.
 - Its actions **do** trigger workflows, so the release PR gets the full CI run.

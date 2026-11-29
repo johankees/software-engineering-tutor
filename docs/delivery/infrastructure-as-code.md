@@ -11,6 +11,10 @@ Teams that run real infrastructure report problems like these four:
 
 **Infrastructure as code (IaC)** means you describe servers, networks, DNS records, buckets and databases in files, review them in pull requests like any other code, and let a tool make the real world match. The best-known tools are **Terraform** and its open-source fork **OpenTofu**. They share the language (HCL), the model and almost all commands.
 
+??? term "HCL"
+
+    HashiCorp Configuration Language, the language of `.tf` files. It is made for configuration: blocks like `resource "type" "name" { ... }`, with attributes, references between blocks, variables and a few functions. It reads like JSON with comments and less punctuation, and converts to and from JSON.
+
 This page explains that model: **configuration, state, plan, apply**. You run all of it for real with OpenTofu 1.13 on a laptop, using providers that create only local files, so nothing costs money and nothing can break. Then you break it on purpose: drift, two runs that compete for a lock, a stale plan, a secret in the state.
 
 ## The idea: configuration, state and plan
@@ -815,6 +819,10 @@ Rules that come out of the experiments above:
 - **Pin everything**: `required_version`, provider versions, the lock file, module versions (`?ref=v1.4.0` with a commit SHA for Git sources).
 
 Terraform and OpenTofu split in 2023, when HashiCorp moved Terraform to a source-available license and the community forked the last open-source version as OpenTofu (now a Linux Foundation project). The language and most of the CLI are still the same; differences are growing in newer features (state encryption above is OpenTofu-only). Pick one per organisation and don't mix them on the same state.
+
+??? term "Source-available license"
+
+    A license that lets you read the source code, but limits what you may do with it, for example "no competing commercial product". It is not open source, which by definition allows any use, including by competitors. Terraform's Business Source License (BSL) is one such license.
 
 ## Traps
 

@@ -73,6 +73,10 @@ There are many flag products: LaunchDarkly, Unleash, Flagsmith, ConfigCat, GO Fe
 
 **OpenFeature** is a CNCF project that fixes this the way `database/sql` does for databases: one **API** in your code, and a **provider** (like a database driver) that talks to the actual flag system.
 
+??? term "CNCF"
+
+    The Cloud Native Computing Foundation, part of the Linux Foundation. It owns and governs open-source projects for cloud systems, so that no single company controls them. Kubernetes, Prometheus, OpenTelemetry, Flux and Argo are CNCF projects too.
+
 ```mermaid
 flowchart LR
     APP["ordersd code<br/>client.Boolean(ctx, key, default, evalCtx)"] --> API[OpenFeature API<br/>+ hooks]
@@ -225,6 +229,10 @@ func Flags(rollout int, emailOn bool) map[string]memprovider.InMemoryFlag {
 
 In a real system these rules live in the flag service (a YAML file for flagd, a web UI for a SaaS), not in Go. Writing them by hand here shows what every flag service does for you.
 
+??? term "SaaS"
+
+    Software as a service: software that a vendor runs for you, and that you use over the internet, usually for a monthly fee. You don't install or operate it. Your data, here the flag rules and the evaluation contexts, then lives on the vendor's systems.
+
 ### Step 2: evaluate for four customers
 
 `main.go` registers the provider, makes a client for the domain `ordersd`, and turns a customer into an evaluation context:
@@ -286,6 +294,10 @@ Read it line by line:
 - The other three go through the 25% split (`SPLIT`), and none of them is in the 25%. With four customers, that is not surprising.
 - The CTA experiment split them 1 to 3. Again, the numbers are very small. Experiments need thousands of subjects.
 - Only `c-2`, on the enterprise plan, may bulk-export.
+
+??? term "CTA (call to action)"
+
+    The button or link that asks the user to do the next thing: "Buy now", "Add to cart", "Start free trial". Teams often test two versions of it against each other, to see which one more people click.
 
 The **reason** is worth logging. "Why did customer X see the new totals?" is a real support question, and `TARGETING_MATCH` versus `SPLIT` answers it.
 
@@ -607,6 +619,10 @@ Ways to make sure cleanup happens:
 - **A flag check in a hot loop with a remote provider.** In-process providers are fast. A provider that makes a network call per check is not. Evaluate once per request and pass the value down.
 - **Database changes behind a flag.** A flag can switch code in seconds. It cannot switch a database schema. Make schema changes compatible with both paths first: see [expand and contract](../databases/migrations.md#expand-and-contract-old-and-new-code-at-the-same-time).
 - **Flags as a substitute for testing.** "We'll just turn it off if it breaks" still breaks it for the first customers. A flag reduces the blast radius. It does not remove the need for tests and for a canary.
+
+??? term "B2B"
+
+    Business to business: the customers are companies, not single people (B2C, business to consumer). One customer account then has many users, and they expect to see the same product, so you target flags by the company's account ID, not by each user.
 
 ## Check yourself
 
