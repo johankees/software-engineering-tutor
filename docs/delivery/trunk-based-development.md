@@ -9,6 +9,10 @@ These four statements describe a team with a delivery problem:
 - "My PR has 2,400 changed lines. Nobody wants to review it, so it got an 'LGTM' after five minutes."
 - "I can't start part two until part one is merged, and review takes three days."
 
+??? term "LGTM"
+
+    "Looks good to me." The common comment, or approval, on a code review. A quick LGTM on a huge PR usually means nobody really read it.
+
 Every one of these is a **batch size** problem. Big batches wait longer, conflict more, get worse reviews, and fail bigger. **Trunk-based development** is the practice of keeping batches tiny: everybody integrates into one branch (the trunk, `main`) at least once a day, through short-lived branches and small pull requests.
 
 It is not a Git trick. It's the reason the [CI pipeline](ci-pipelines.md) must be fast, the reason [builds must be reproducible](reproducible-builds.md), and the reason you will need [feature flags](feature-flags.md) on the next page. On this page you see why small wins, then you build a **stack** of dependent branches with plain Git and with Git Town, keep it up to date when main moves, and ship it piece by piece.

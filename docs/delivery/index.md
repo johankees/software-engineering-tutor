@@ -14,6 +14,11 @@ Teams that ship small changes many times a day have fewer outages, not more. But
 
 This chapter is about the machinery that makes small, safe changes cheap: fast pipelines, reproducible artifacts, gradual rollouts, and infrastructure described in code.
 
+??? term "CI/CD"
+
+    - **CI** (continuous integration): every change is merged into main often, at least daily, and checked automatically each time.
+    - **CD** means one of two things. **Continuous delivery**: every commit on main is ready to release, and a person decides when. **Continuous deployment**: every commit that passes the checks goes to production on its own, with no person in between.
+
 ## The big picture
 
 ```mermaid

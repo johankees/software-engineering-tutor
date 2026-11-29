@@ -239,6 +239,10 @@ $ kubectl exec tutor-load -- wget -qO- http://tutor-orders-preview/healthz
 
 Remember this for your pipeline: "create Service, test at once" is a race. Wait for endpoints first.
 
+??? term "Smoke test"
+
+    A short, fast test that the most basic things work after a deploy: the service starts, answers a request, and can reach its database. It does not test every feature. The name comes from hardware: switch the new device on, and see whether smoke comes out.
+
 ### The switch, under load
 
 30 seconds of load on the real Service; after 10 seconds, change one label in its selector:
