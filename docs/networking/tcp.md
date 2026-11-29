@@ -1083,6 +1083,13 @@ Two more details from the output:
 - **Ignoring `ListenOverflows`.** A full accept queue looks like packet loss from outside: SYN retries at 1 s and 3 s.
 - **Idle timeouts that don't line up.** Client idle timeout ≥ server's means the client sometimes reuses a connection the server just closed: resets.
 
+??? term "Idempotent"
+
+    An operation is **idempotent** if doing it twice has the same effect as doing it once. `GET`,
+    `PUT` and `DELETE` are idempotent by definition; a `POST` that creates an order usually isn't.
+    Only idempotent requests are safe to retry blindly. See
+    [Retries and idempotency](load-balancers.md#retries-and-idempotency).
+
 ## Check yourself
 
 ??? question "1. A SYN has `seq=1000`. The SYN-ACK has `seq=5000`. The client then sends 100 bytes. What are the seq and ack numbers on that data segment, and on the server's ACK for it?"

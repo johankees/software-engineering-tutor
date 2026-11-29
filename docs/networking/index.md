@@ -37,6 +37,13 @@ sequenceDiagram
 3. **A connection becomes private** (TLS).
 4. **Only then** does HTTP send your request. Each step costs round trips, and each step can fail on its own.
 
+??? term "Round trip (RTT)"
+
+    A **round trip** is a message going to the other side and the answer coming back. The time it
+    takes is the **round-trip time** (RTT): under 1 ms in one data centre, a few ms in one city,
+    about 80 ms across the Atlantic. `ping` measures it. A step that needs one round trip can never
+    be faster than the RTT, whatever the bandwidth.
+
 ## Reading order
 
 Each page builds on the one before it.

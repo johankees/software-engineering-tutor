@@ -345,6 +345,12 @@ Other choices you will meet:
 | Consistent hashing        | By a key (user ID, path): same key, same backend | Caches; stickiness that survives adding a backend  |
 | Weighted versions of each | More traffic to bigger machines or to a canary   | Mixed hardware, gradual rollouts                   |
 
+??? term "Canary"
+
+    A **canary** is a new version that gets only a small share of the traffic first, say 5%. If its
+    errors and latency look normal, it gets more. If not, it is rolled back, and only a few users
+    noticed.
+
 ## Health checks: active and passive
 
 A balancer must stop sending traffic to a backend that can't handle it. It finds out in two ways:
@@ -743,6 +749,12 @@ Zero errors. `/readyz` turned 503, the active check saw it within a second, traf
 
 Draining has a second half: **long-lived connections**. `Shutdown` closes idle keep-alive connections and waits for active requests, but its doc says it "does not attempt to close nor wait for hijacked connections such as WebSockets". Those need their own shutdown signal (`Server.RegisterOnShutdown`), and clients that reconnect.
 
+??? term "WebSocket"
+
+    A **WebSocket** starts as an HTTP request (`Upgrade: websocket`) and then turns the connection
+    into a long-lived, two-way channel for messages. In Go, the WebSocket library **hijacks** the
+    connection: `net/http` hands it over and stops tracking it.
+
 ## Sticky sessions
 
 The `orderctl list` surprise has a tempting fix: **sticky sessions** (session affinity). The balancer sends all requests of one client to the same backend, usually by setting a cookie on the first response (or by hashing the client IP). The order would "always be there".
@@ -761,6 +773,12 @@ Proxies, clients and libraries often retry. Retries turn a short glitch (the idl
 
 1. **Doubling side effects.** A `POST` that timed out may have succeeded. Retrying it creates a second order. Only retry what is **idempotent** (doing it twice equals doing it once): `GET`, `PUT` of a full resource, `DELETE`, or a `POST` that carries an **idempotency key** the server stores and checks.
 2. **Retry storms.** A backend is slow because it is overloaded. Every layer retries 3 times: client, proxy, sidecar. One request becomes 27, exactly when the backend can least afford it. Retry at **one** layer, with exponential backoff and jitter, and a **retry budget** (for example: retries may add at most 10% to the traffic).
+
+??? term "Jitter"
+
+    **Jitter** is a random part added to a retry delay. Exponential backoff alone makes clients that
+    failed at the same moment retry at the same moment, again and again. With jitter (for example,
+    wait a random time between 0 and the backoff), their retries spread out.
 
 What Go does for you, as we saw: `http.Transport` retries **once**, only on a **reused** connection that failed before the response started, and only for replayable requests. `httputil.ReverseProxy` itself does not retry at all; its `ErrorHandler` gets the error, and you decide. That is a sensible default. If you add retries to a proxy, retry only on errors where the request clearly never reached the backend (a refused dial, a reset before any byte was written), and only for idempotent requests.
 

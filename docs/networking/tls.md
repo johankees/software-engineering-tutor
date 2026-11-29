@@ -22,6 +22,12 @@ Three tools, each with one job.
 
 A **certificate** is a signed statement from an issuer you trust: "this public key belongs to `go.dev`, until 26 December. Signed, Google Trust Services." Your machine trusts a short list of such signers. That list is the **trust store**.
 
+??? term "CA (certificate authority)"
+
+    A **CA** is an organisation, or a key you run yourself, that signs certificates. Public CAs
+    (Let's Encrypt, Google Trust Services, DigiCert) are in every trust store. A **private CA**
+    inside a company is trusted only by machines that were configured to trust it.
+
 Here are the first two tools in Go, including the post-quantum one that TLS uses today:
 
 ```go
@@ -182,6 +188,20 @@ Certificate:
 | **Authority Information Access**       | Where to download the issuer's certificate. Browsers use it to fix incomplete chains; **Go (on Linux) and OpenSSL don't**.                                  |
 | **Subject Alternative Name** (SAN)     | **The names this certificate is valid for.** DNS names and IP addresses. The hostname check looks only here.                                                |
 | **CRL Distribution Points**, **SCTs**  | Revocation list URL; proof that the certificate was logged in public Certificate Transparency logs (browsers require it).                                   |
+
+??? term "Revocation"
+
+    **Revocation** cancels a certificate before it expires, for example after its key was stolen.
+    The CA publishes a list of revoked serial numbers (a **CRL**) or answers online queries (OCSP).
+    Many clients don't check reliably, and Go's normal verification doesn't check at all. That is
+    one reason why certificate lifetimes keep getting shorter.
+
+??? term "ACME"
+
+    **ACME** (RFC 8555) is the protocol that lets a program get and renew certificates
+    automatically. The CA checks that you control the name, through a file over HTTP, a DNS TXT
+    record or a TLS handshake. Let's Encrypt, Kubernetes cert-manager and Go's
+    `golang.org/x/crypto/acme/autocert` use it.
 
 ## Under the hood: the chain of trust
 
@@ -559,6 +579,12 @@ Things to notice:
 - The SAN has the short name, the cluster name **and** the IP. The certificate is valid for exactly those, nothing else.
 - `NotBefore` is "now". Real CAs usually set it a little in the past, so that clients with a slow clock don't reject a fresh certificate (we will see that error below).
 
+??? term "HSM"
+
+    An **HSM** (hardware security module) is a device that stores private keys and signs with them
+    inside itself. The key never leaves it, so even an attacker on the server can't copy it. Cloud
+    key services (AWS KMS, Google Cloud KMS) are built on HSMs.
+
 The server requires and verifies a client certificate from our CA:
 
 ```go
@@ -791,6 +817,12 @@ Lessons from the table:
 - **A client certificate from the wrong CA is often not even sent.** Go's client picks from its `Certificates` only one whose issuer is in the server's "acceptable CA names" list, and otherwise sends **none**. The client code "sets a certificate", and the server still says `didn't provide a certificate`. That is the fifth ticket.
 - **`InsecureSkipVerify: true` is never the fix.** It turns off the chain **and** the name check, so any attacker in the middle is accepted. If you need a private CA, put it in `RootCAs`, as `client` does. If you need custom checks, add them in `VerifyConnection`, which runs **after** normal verification.
 
+??? term "NTP"
+
+    **NTP** (Network Time Protocol) keeps a machine's clock in sync with time servers, usually to
+    within a few milliseconds. On Linux, `chrony` or `systemd-timesyncd` runs it, and
+    `timedatectl` shows whether the clock is synchronised.
+
 ### Two CAs with the same name
 
 Run `pki` again in another directory. It makes a **new** CA, with a new key but the same name, "Orders Dev CA", as happens when someone regenerates a dev CA. Copy its client certificate here as `other-client.pem` and try it:
@@ -842,11 +874,25 @@ Checked against `go doc crypto/tls` and `crypto/tls/defaults.go` of Go 1.27.4, a
 | Session tickets                   | Server: on. Client: only with a `ClientSessionCache`. Ticket lifetime at most 7 days.                                                                                                     |
 | Time                              | `Config.Time`, or `time.Now`. Used for certificate validity and ticket age.                                                                                                               |
 
+??? term "Cipher suite"
+
+    A **cipher suite** names the algorithms a TLS connection uses to encrypt and protect the data.
+    `TLS_AES_128_GCM_SHA256` means AES with a 128-bit key in GCM mode, and SHA-256 to derive the
+    keys. In TLS 1.3, the key exchange and the signature are chosen separately, not as part of the
+    suite.
+
 The rule of thumb: **leave the defaults alone.** Every knob you set (`CipherSuites`, `CurvePreferences`, `MaxVersion`) freezes today's choice into your code, and you stop getting better defaults with each Go release.
 
 ## The orders service
 
 `ordersd` speaks plain HTTP. That's normal: in most deployments TLS ends at a load balancer, an ingress or a service-mesh sidecar (see [Load balancers and proxies](load-balancers.md)), and that hop does exactly the handshake above. When `orderctl` has to talk mTLS itself, nothing in [`internal/client`](../go/services.md) changes: `client.New` accepts `https` URLs and an `*http.Client`, so you pass one whose `Transport` has the `TLSClientConfig` from our `client` program: `RootCAs` with the company CA, `Certificates` with the service's own pair, a `ClientSessionCache`, and `ForceAttemptHTTP2`.
+
+??? term "Ingress and service mesh"
+
+    In Kubernetes, an **ingress** (controller) is the L7 proxy that brings traffic from outside into
+    the cluster. A **service mesh** (Istio, Linkerd) adds a small proxy next to each service, often
+    as a **sidecar** container in the same pod. It handles TLS, retries and metrics between services,
+    so the application doesn't have to.
 
 ## Traps
 

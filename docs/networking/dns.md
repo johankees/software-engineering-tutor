@@ -23,6 +23,12 @@ A lookup passes through several parties. Each one knows a little and asks the ne
 
 The recursive resolver keeps the answer until the TTL runs out, and gives it straight to the next client that asks. This is why a DNS change "takes time to propagate". Nothing is pushed out. Old cached answers expire, one cache at a time.
 
+??? term "glibc"
+
+    **glibc** (the GNU C Library) is the standard C library on most Linux distributions, such as
+    Ubuntu, Debian and Fedora. Alpine uses **musl** instead. Its function `getaddrinfo` is the
+    resolver that C programs, and Go programs with cgo, call to turn a name into addresses.
+
 ## Under the hood: the resolution chain
 
 ```mermaid
@@ -269,6 +275,12 @@ Two details:
     from its own cache: a fresh lookup came back with `aa=false` in 14 ms, the same lookup a moment
     later with `aa=true` in 3 ms. Don't trust the flags of a middlebox.
 
+??? term "Middlebox"
+
+    A **middlebox** is any device on the path that inspects or changes traffic instead of only
+    forwarding it: firewalls, NAT routers, proxies, DNS interceptors, TLS inspection boxes. Many
+    of them assume old protocol behaviour, and break new protocols that don't match it.
+
 ## Record types
 
 A name can hold many records of different types. These are the ones you meet in backend work, all queried for real with `ask`:
@@ -332,6 +344,18 @@ go.dev.                    3600 SOA   ns-cloud-e1.googledomains.com. cloud-dns-h
 | **SRV**   | Priority, weight, **port**, target, for `_service._proto.name` | The only common record that carries a port. Used by Kubernetes headless services, Consul, XMPP, LDAP. Go: `net.LookupSRV`.                                                                           |
 | **NS**    | The authoritative servers of a zone                            | What the TLD hands out as a referral.                                                                                                                                                                |
 | **SOA**   | Zone facts: primary server, admin mailbox, serial, timers      | The last number (300 here) is the **negative-caching TTL**, see below.                                                                                                                               |
+
+??? term "Zone"
+
+    A **zone** is a part of the DNS name tree that one set of authoritative servers manages as a
+    unit. `.dev` is a zone run by its registry, and `go.dev` is a zone run by Google. A zone hands
+    a subdomain to other servers with NS records: that is **delegation**.
+
+??? term "CDN"
+
+    A **CDN** (content delivery network), such as Cloudflare, Akamai or CloudFront, runs servers
+    in many places around the world. They cache content and serve it close to the user. DNS often
+    gives each region a different address, so `dig` in two countries returns different answers.
 
 ### Too big for UDP: truncation and TCP
 
@@ -770,6 +794,13 @@ go.dev: [] lookup go.dev on 10.99.0.10:53: read udp 10.99.0.1:36980->10.99.0.10:
 
 - **Nothing listening** on the port: the kernel answers with an ICMP "port unreachable", and Go fails in 1 ms with `connection refused`.
 - **Packets dropped**: Go waits `timeout` × `attempts` per server = 2 s here. With the defaults it would be **10 s per server**, multiplied by the search list. That is the third ticket's `i/o timeout`: an overloaded DNS server that drops UDP under load (or a full conntrack table on the node, where UDP DNS is a classic victim).
+
+??? term "conntrack"
+
+    **conntrack** is the Linux kernel's connection-tracking table. It records every flow that passes
+    the firewall, so NAT and firewall rules can match the replies. The table has a fixed size
+    (`net.netfilter.nf_conntrack_max`). When it is full, new packets are dropped. Every UDP DNS
+    query adds an entry.
 
 Always give lookups a deadline through the `context`, as `net/http` does with the dial timeout.
 

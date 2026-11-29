@@ -52,6 +52,13 @@ flowchart TB
 
 When people say "L4 load balancer" or "L7 proxy" (see [Load balancers and proxies](load-balancers.md)), they use OSI numbers: **L3 = IP, L4 = TCP/UDP, L7 = HTTP**. OSI layers 5 and 6 don't exist as separate things in practice; TLS sits somewhere between 4 and 7, and it does not fit cleanly into one of them.
 
+??? term "UDP"
+
+    **UDP** is the other common transport next to TCP. It sends single messages (**datagrams**)
+    with ports, and nothing more: no connection, no handshake, no retransmission, no ordering. A lost
+    datagram is just gone. That makes it simple and fast. DNS uses it, and QUIC (HTTP/3) builds its
+    own reliability on top of it.
+
 Two things to keep in mind:
 
 1. **Everything below the application is in the kernel.** Your `conn.Write` is a system call (see [System calls up close](../linux/system-calls.md)). The kernel adds the TCP, IP and Ethernet headers. Your program never sees them, which is why we need a special socket to look at them later.
@@ -103,6 +110,19 @@ You will meet these ranges in every config file, so learn them once:
 | `fc00::/7`                                                           | IPv6 unique local: the IPv6 version of "private"                  |
 
 The `0.0.0.0` line is the "connection refused from another container" ticket. A server that listens on `127.0.0.1:8080` only accepts connections **to** `127.0.0.1`, which is only reachable from inside the same network namespace. Listen on `:8080` (Go's short form for "port 8080 on every address, IPv4 and IPv6") to accept on every interface.
+
+??? term "NAT"
+
+    **NAT** (network address translation) is a router rewriting the addresses, and often the ports,
+    of packets as they pass. A home router lets many private addresses share one public IP this way.
+    It keeps a table of connections, so it can translate the answers back. Docker port mappings and
+    Kubernetes Services use NAT too.
+
+??? term "RFC"
+
+    An **RFC** ("Request for Comments") is a numbered document that defines an internet standard,
+    published by the IETF. RFC 1918 defines the private ranges, RFC 9293 defines TCP. An RFC never
+    changes after publication: a fix or a new version gets a new number.
 
 ### IPv6 basics
 
@@ -411,6 +431,12 @@ $ ip link show lo
 
 The `ping -M do` lines in the veth run measured it. `-M do` sets the **Don't Fragment** bit. `-s 1472` is the ICMP payload; plus 8 bytes ICMP header and 20 bytes IP header, that's exactly 1500, and it worked. One byte more, and the kernel refused: `message too long, mtu=1500`.
 
+??? term "ICMP"
+
+    **ICMP** (Internet Control Message Protocol) carries IP's error and test messages:
+    "destination unreachable", "fragmentation needed", "time exceeded", and the echo request and
+    reply that `ping` uses. It rides directly in IP (protocol number 1) and has no ports.
+
 What happens to a packet that is too big for a link on the way?
 
 - **Without DF:** the router **fragments** it into pieces that fit, and the receiver puts them back together. Slow, fragile (lose one piece, lose all), and many firewalls drop fragments.
@@ -441,6 +467,13 @@ This explains the "big requests hang" ticket. MSS only knows the MTU **at both e
 - **No checksums.** The kernel knows that memory doesn't flip bits on the way, so the TCP checksum is never filled in (more on that in the hex dump).
 - **Each network namespace has its own `lo`.** `127.0.0.1` in a container is the container, not the host. That's the "works with `curl localhost`" ticket from the other side.
 - **The big MTU** (65536) means one TCP segment can carry almost 64 KiB. Benchmarks over loopback look much better than any real network.
+
+??? term "Checksum"
+
+    A **checksum** is a small number computed from a block of bytes. The receiver computes it again,
+    and if the two differ, the data was damaged on the way and is dropped. IP and TCP use a 16-bit
+    sum. A checksum finds accidents, not attacks: anyone who changes the data can fix the checksum
+    too.
 
 ## Try it: capture a real packet
 
