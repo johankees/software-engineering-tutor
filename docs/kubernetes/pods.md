@@ -424,6 +424,13 @@ sequenceDiagram
 
 Two things run **in parallel**: the kubelet starts stopping the containers, and the endpoint controllers start taking the pod out of Services. Nothing orders them. If your process exits on `SIGTERM` at once, some kube-proxy or load balancer may still send it a request a moment later, which fails. That's the `502` during deploys. [Services and cluster DNS](services-and-dns.md) shows the endpoint side; here is the pod side.
 
+??? term "Node drain"
+
+    **Draining** a node (`kubectl drain`) prepares it for maintenance. It first **cordons** the node,
+    so no new pods are placed there, then **evicts** its pods, so their controllers create them
+    again on other nodes. It respects PodDisruptionBudgets, and leaves DaemonSet pods alone if you
+    pass `--ignore-daemonsets`.
+
 `ordersd` handles this itself (see [Graceful shutdown](../go/services.md#graceful-shutdown)). On `SIGTERM` it turns `/readyz` to `503`, keeps serving for `ORDERS_SHUTDOWN_DELAY`, then drains in-flight requests for up to `ORDERS_SHUTDOWN_TIMEOUT`. The pod's `terminationGracePeriodSeconds` (default 30) must be longer than both together.
 
 Delete `tutor-orders-full` and time it, with the logs of both containers:

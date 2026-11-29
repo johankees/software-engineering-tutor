@@ -178,6 +178,18 @@ spec:
 - **`subresources: status`** splits the object in two. Writes to `/orders/x` ignore `status`; writes to `/orders/x/status` ignore everything but `status`. The user owns the spec, the controller owns the status, and RBAC can give each one only its half. It also means `metadata.generation` only increases on **spec** changes.
 - **`versions`**: one version is `storage: true`, the one etcd keeps. Later you add `v1`, serve both, and convert between them (by a conversion webhook if the shapes differ). Start at `v1alpha1`, and you may still make incompatible changes before `v1`.
 
+??? term "OpenAPI"
+
+    **OpenAPI** is a standard format, in JSON or YAML, that describes an HTTP API: its paths, its
+    operations, and schemas for request and response bodies. Kubernetes publishes its API as
+    OpenAPI, `kubectl explain` reads it, and a CRD validates its objects with an OpenAPI v3 schema.
+
+??? term "Webhook"
+
+    A **webhook** is an HTTP callback: a server you run, which another system calls when something
+    happens. The API server calls **admission webhooks** to check or change objects, and
+    **conversion webhooks** to convert objects between CRD versions, always over HTTPS.
+
 ### Install it and use it without any controller
 
 ```console

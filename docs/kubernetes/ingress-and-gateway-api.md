@@ -409,6 +409,11 @@ https: attachedRoutes=0
 
 Gateway API objects have a **status written by the controller**, with conditions: `Accepted` (the config is valid), `Programmed` (the proxy has it), `ResolvedRefs` (every reference was found). Read them first when something doesn't work. No routes are attached yet.
 
+??? term "Wildcard certificate"
+
+    A **wildcard certificate** is valid for every name **one level** below a domain: `*.tutor.test`
+    covers `orders.tutor.test`, but not `tutor.test` itself and not `a.orders.tutor.test`.
+
 ### An HTTPRoute, owned by the app team
 
 The orders team writes its route in **its own** namespace, `tutor-services`, next to its Service:
