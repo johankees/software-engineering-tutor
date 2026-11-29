@@ -121,6 +121,20 @@ tfd:        6 events: 8000201d data: 3fa114323f000001  pos:0 ino:d18f3 sdev:7
 
 So the listener's `02004002` is `O_CLOEXEC | O_NONBLOCK | O_RDWR`: exactly what the netpoller needs. And the epoll fd lists the fds it watches: `tfd: 5` and `tfd: 6` with `ino:d12cf`, which is hex for 856783, the socket inode from `ls -l`. The events mask `8000201d` is `EPOLLET | EPOLLRDHUP | EPOLLHUP | EPOLLERR | EPOLLOUT | EPOLLIN`: Go uses **edge-triggered** epoll.
 
+??? term "Octal"
+
+    **Octal** is base 8: the digits 0 to 7, and each digit is exactly 3 bits. A leading `0` marks
+    an octal number in C and in Linux tools; Go writes `0o`. File permissions use octal because each
+    digit holds the three `rwx` bits of one class: `0o644` is `rw-` for the owner and `r--` for the
+    group and others.
+
+??? term "Edge-triggered"
+
+    epoll can report a ready socket in two ways. **Level-triggered** (the default) reports it again
+    on every wait, as long as data is waiting. **Edge-triggered** reports it only when something
+    changes, such as new data arriving. The program must then read until `EAGAIN`, or it misses data.
+    Go always reads until `EAGAIN`, so edge-triggered saves it many wake-ups.
+
 ## Under the hood: who shares an offset?
 
 This is where the middle table matters. The program opens one file three ways and watches the offsets:
@@ -338,6 +352,14 @@ Each process has a limit on its **highest fd number + 1**, in two parts:
 - The **soft** limit is what is enforced. A process may raise it, up to the hard limit.
 - The **hard** limit is the ceiling. Only root (`CAP_SYS_RESOURCE`) can raise it.
 
+??? term "Capabilities"
+
+    Linux splits the power of root into about 40 **capabilities**, each for one kind of privileged
+    action. `CAP_NET_BIND_SERVICE` allows binding ports below 1024, `CAP_SYS_RESOURCE` allows raising
+    limits, and `CAP_SYS_ADMIN` allows many admin tasks. A process can hold only the ones it needs.
+    Containers drop most of them. See
+    [User namespaces](namespaces-and-cgroups.md#user-namespaces-root-inside-unprivileged-outside).
+
 Above both is `fs.nr_open`, the most any process can have, and `fs.file-max`, the system-wide total:
 
 ```console
@@ -429,6 +451,12 @@ Why that hurts:
 - **Leaked listeners.** Your service starts a helper. The helper inherits the listening socket on port 8080. Your service restarts and can't bind: the helper still holds the port. (The third ticket.)
 - **Pipes that never close.** A reader waits for EOF on a pipe. EOF only comes when **all** write ends are closed, including the one a child inherited by accident. The reader hangs forever.
 - **Security.** A child running less trusted code can read your secrets file through an fd you forgot about.
+
+??? term "EOF"
+
+    **EOF** (end of file) means "no more data will come". A `read` signals it by returning 0 bytes.
+    For a file, that is the end of the file. For a pipe or a socket, it means every write end is
+    closed. In Go, it is the error `io.EOF`.
 
 Setting the flag after `open` with `fcntl(fd, F_SETFD, FD_CLOEXEC)` is not good enough in a threaded program: another thread can `fork` between the two calls. That is why `O_CLOEXEC` exists as an `open` flag, set atomically. **Go sets it on every fd it creates**: `os.Open`, `os.Pipe`, `net.Listen`, `net.Dial`, `accept4`, all of them. `os/exec` then clears it only for the fds you list in `Stdin`, `Stdout`, `Stderr` and `ExtraFiles`.
 

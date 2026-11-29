@@ -308,6 +308,12 @@ No route to the outside at all. To connect a container, a runtime creates a **ve
 
 Note that `127.0.0.1` inside is **not** the host's `127.0.0.1`. Each network namespace has its own loopback. Keep that in mind; it matters in the "Try it" below.
 
+??? term "Loopback"
+
+    The **loopback** interface (`lo`) is a virtual network card that sends every packet back to the
+    same machine. Its addresses are `127.0.0.1` and `::1`. The traffic never leaves the machine,
+    but it still goes through the kernel's whole network stack.
+
 ### UTS, IPC, cgroup and time namespaces
 
 ```console
@@ -449,6 +455,13 @@ exec unshare --user --map-root-user --pid --fork --mount --uts --ipc --net --cgr
 ```
 
 One line needs an explanation. After `pivot_root`, `umount` lives at `/.old/usr/bin/umount`, but it is dynamically linked and looks for its libraries in `/lib`, which is now our nearly empty rootfs. So we call the dynamic loader by hand and point it at the old library directory. Real runtimes do this step with a direct `umount2(2)` system call and have no such problem.
+
+??? term "Static and dynamic linking"
+
+    A **statically linked** binary contains all the code it needs. A **dynamically linked** binary
+    loads shared libraries (`.so` files, such as the C library) when it starts, using the dynamic
+    loader (`ld-linux`). A Go binary built with `CGO_ENABLED=0` is static. With cgo, it links the C
+    library dynamically.
 
 **Step 3: run it**, and compare with the host:
 
@@ -763,6 +776,12 @@ Kubernetes maps a container's CPU **limit** to `cpu.max`, and its CPU **request*
 ### `GOMAXPROCS` follows the CPU limit (Go 1.25+)
 
 You saw `GOMAXPROCS` in [Processes and threads](../fundamentals/processes-and-threads.md). Since Go 1.25 the default is the **minimum** of: the number of CPUs, the CPU affinity mask, and the cgroup CPU limit (quota / period, rounded **up**). It never goes below 2 unless the machine or the affinity mask has fewer than 2 CPUs. And the runtime **re-checks** about once a second, so a changed limit (Kubernetes in-place resize) is picked up.
+
+??? term "CPU affinity"
+
+    The **CPU affinity** of a thread is the set of CPUs it may run on. By default that is every CPU.
+    `taskset` and the `sched_setaffinity` system call change it, and so does a cgroup `cpuset`
+    (Kubernetes uses it to pin containers to CPUs).
 
 You can watch the runtime do it. An idle Go program (`func main() { time.Sleep(time.Minute) }`) keeps two cgroup files open:
 

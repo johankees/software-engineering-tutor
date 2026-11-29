@@ -113,6 +113,13 @@ TERM
 
 **137** is the one to remember: `SIGKILL`. In Kubernetes it usually means the OOM killer (the pod status says `OOMKilled`) or a grace period that ran out (see [Namespaces and cgroups](namespaces-and-cgroups.md) for memory limits).
 
+??? term "OOM killer"
+
+    When the machine, or a cgroup, runs out of memory and the kernel can't free enough, the **OOM
+    killer** (out of memory) picks a process, usually the one using the most memory, and sends it
+    `SIGKILL`. It logs the kill in the kernel log (`dmesg`). See
+    [`memory.max`](namespaces-and-cgroups.md#memorymax-the-hard-memory-limit).
+
 In Go, `os/exec` gives you both forms. `ExitCode()` is -1 when the child was killed by a signal; the raw `syscall.WaitStatus` tells you which one:
 
 ```go
@@ -292,6 +299,13 @@ For each signal, a process has a **disposition**:
 - **Default** (`SIG_DFL`): what the kernel does if nobody asks. For most signals: terminate. For `SIGQUIT`, `SIGSEGV` and similar signals: terminate and dump core. For `SIGCHLD`, `SIGURG`, `SIGWINCH`: nothing. For `SIGSTOP`, `SIGTSTP`: stop.
 - **Ignore** (`SIG_IGN`).
 - **Catch**: run a handler function.
+
+??? term "Core dump"
+
+    A **core dump** is a file with a process's memory and registers at the moment it crashed, for a
+    debugger to read later. Whether one is written depends on `ulimit -c` and
+    `/proc/sys/kernel/core_pattern`; many systems turn it off or hand it to `systemd-coredump`. Go
+    writes one only with `GOTRACEBACK=crash`.
 
 Each **thread** also has a **signal mask**: signals it **blocks** for now. A blocked signal stays **pending** until unblocked. A signal sent to a process is delivered to any one thread that doesn't block it.
 
