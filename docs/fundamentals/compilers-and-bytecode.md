@@ -400,6 +400,159 @@ func (p *Program) Disassemble() {
 
 ### Run it
 
+The blocks above are parts of one program. `main` calls `compile`, so it does not build on its own.
+Put every block in one `main.go`, or copy the complete file below, then run `go mod init vm` and `go run .`:
+
+??? example "Complete `main.go`"
+
+    ```go
+    package main
+
+    import (
+    	"fmt"
+    	"go/ast"
+    	"go/parser"
+    	"go/token"
+    	"strconv"
+    )
+
+    const (
+    	OpConst byte = iota // operand: 1 byte = index into the constant pool
+    	OpLoad              // operand: 1 byte = index into the variable names
+    	OpAdd
+    	OpSub
+    	OpMul
+    	OpDiv
+    	OpReturn
+    )
+
+    var opNames = []string{"CONST", "LOAD", "ADD", "SUB", "MUL", "DIV", "RETURN"}
+
+    // Program is the output of the compiler: bytecode plus its tables.
+    type Program struct {
+    	Code      []byte   // the bytecode
+    	Constants []int64  // the constant pool
+    	Names     []string // variable names used by LOAD
+    }
+
+    func compile(src string) (*Program, error) {
+    	expr, err := parser.ParseExpr(src)
+    	if err != nil {
+    		return nil, err
+    	}
+    	p := &Program{}
+    	if err := p.emit(expr); err != nil {
+    		return nil, err
+    	}
+    	p.Code = append(p.Code, OpReturn)
+    	return p, nil
+    }
+
+    func (p *Program) emit(n ast.Expr) error {
+    	switch n := n.(type) {
+    	case *ast.BasicLit: // a number like 1
+    		v, err := strconv.ParseInt(n.Value, 0, 64)
+    		if err != nil {
+    			return err
+    		}
+    		p.Constants = append(p.Constants, v)
+    		p.Code = append(p.Code, OpConst, byte(len(p.Constants)-1))
+    	case *ast.Ident: // a variable like w
+    		p.Names = append(p.Names, n.Name)
+    		p.Code = append(p.Code, OpLoad, byte(len(p.Names)-1))
+    	case *ast.ParenExpr: // (a + b): the brackets are already in the tree shape
+    		return p.emit(n.X)
+    	case *ast.BinaryExpr: // a + b: first both sides, then the operator
+    		if err := p.emit(n.X); err != nil {
+    			return err
+    		}
+    		if err := p.emit(n.Y); err != nil {
+    			return err
+    		}
+    		ops := map[token.Token]byte{token.ADD: OpAdd, token.SUB: OpSub, token.MUL: OpMul, token.QUO: OpDiv}
+    		op, ok := ops[n.Op]
+    		if !ok {
+    			return fmt.Errorf("unsupported operator %s", n.Op)
+    		}
+    		p.Code = append(p.Code, op)
+    	default:
+    		return fmt.Errorf("unsupported expression %T", n)
+    	}
+    	return nil
+    }
+
+    func (p *Program) Run(vars map[string]int64) (int64, error) {
+    	stack := make([]int64, 0, 16)
+    	pop := func() int64 {
+    		v := stack[len(stack)-1]
+    		stack = stack[:len(stack)-1]
+    		return v
+    	}
+    	for pc := 0; ; pc++ { // pc = program counter, like the CPU's instruction pointer
+    		switch op := p.Code[pc]; op { // fetch + decode
+    		case OpConst:
+    			pc++
+    			stack = append(stack, p.Constants[p.Code[pc]])
+    		case OpLoad:
+    			pc++
+    			stack = append(stack, vars[p.Names[p.Code[pc]]])
+    		case OpAdd, OpSub, OpMul, OpDiv:
+    			b, a := pop(), pop() // b was pushed last
+    			switch op {
+    			case OpAdd:
+    				stack = append(stack, a+b)
+    			case OpSub:
+    				stack = append(stack, a-b)
+    			case OpMul:
+    				stack = append(stack, a*b)
+    			case OpDiv:
+    				if b == 0 {
+    					return 0, fmt.Errorf("division by zero at pc %d", pc)
+    				}
+    				stack = append(stack, a/b)
+    			}
+    		case OpReturn:
+    			return pop(), nil
+    		default:
+    			return 0, fmt.Errorf("unknown opcode %d at pc %d", op, pc)
+    		}
+    	}
+    }
+
+    func (p *Program) Disassemble() {
+    	for pc := 0; pc < len(p.Code); pc++ {
+    		op := p.Code[pc]
+    		switch op {
+    		case OpConst:
+    			pc++
+    			fmt.Printf("%04d  %-6s %d    ; %d\n", pc-1, opNames[op], p.Code[pc], p.Constants[p.Code[pc]])
+    		case OpLoad:
+    			pc++
+    			fmt.Printf("%04d  %-6s %d    ; %s\n", pc-1, opNames[op], p.Code[pc], p.Names[p.Code[pc]])
+    		default:
+    			fmt.Printf("%04d  %s\n", pc, opNames[op])
+    		}
+    	}
+    }
+
+    func main() {
+    	prog, err := compile("w*h + 1")
+    	if err != nil {
+    		panic(err)
+    	}
+    	fmt.Printf("bytecode: % x\n\n", prog.Code)
+    	prog.Disassemble()
+
+    	result, err := prog.Run(map[string]int64{"w": 3, "h": 4})
+    	if err != nil {
+    		panic(err)
+    	}
+    	fmt.Println("\nresult:", result)
+    }
+    ```
+
+The entry point:
+
 ```go
 func main() {
 	prog, err := compile("w*h + 1")
@@ -447,8 +600,7 @@ Here is what the VM does with it, step by step, with `w=3, h=4`:
 
 !!! example "Extend it"
 
-    The full program is all the blocks above in one `main.go`, with these imports:
-    `fmt`, `go/ast`, `go/parser`, `go/token`, `strconv`. Then try:
+    Start from the complete `main.go` above. Then try:
 
     1. Compile `(w + h) * 2` and look at the bytecode. Where did the brackets go?
     2. Add an `OpNeg` opcode for `-w` (hint: `*ast.UnaryExpr`).
