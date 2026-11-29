@@ -9,6 +9,10 @@ Four requirements from one planning meeting:
 - "Split it into **microservices**." The whole system is built by one team of five people.
 - "We can change the **order ID format** later." After 40 partner systems have stored the IDs, that is no longer true.
 
+??? term "Monolith and microservices"
+
+    A **monolith** is one program, built and deployed as one unit, that contains all the features of a system. **Microservices** split the system into many small programs, each deployed on its own and talking to the others over the network. [Boundaries and modules](boundaries-and-modules.md) compares them, and the middle ground between them.
+
 Each one hides a trade-off. A faster system often costs memory or simplicity. A flexible system costs indirection. Microservices buy independent deployment and pay with network calls, partial failures and many pipelines. And some decisions are cheap to undo while others are almost impossible.
 
 Architecture rarely has one right answer. It is the choice of **which costs you accept** in return for which benefits, made on purpose and written down. This page gives you the terms for that: quality attributes, coupling and cohesion, Conway's law, cost of change, and reversible versus irreversible decisions. Then you measure coupling in `examples/orders` and in this repository with nothing but `go list` and `git log`.

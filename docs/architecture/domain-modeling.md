@@ -75,6 +75,10 @@ type Item struct {
 
 There are no technical names such as `OrderEntity`, `ItemDTO` or `StatusManager`. `SKU` is what the warehouse calls it. `pending` is the status that support staff see. A rule from the business ("at most 1000 of one item") becomes a constant with the same meaning: `MaxQuantity = 1_000`.
 
+??? term "DTO (data transfer object)"
+
+    A plain struct whose only job is to carry data across a boundary, for example to or from JSON, with no behaviour of its own. In this code base the wire types in `httpapi` (`createOrderRequest`, `orderResponse`) play that role. Putting "DTO" in a domain type's name mixes up the two.
+
 Practices that keep the language consistent:
 
 - **Use the words of the experts**, not the words of the database. If they say "cancel", the method is `Cancel`, not `SetStatus(4)`.

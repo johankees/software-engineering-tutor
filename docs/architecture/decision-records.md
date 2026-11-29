@@ -9,6 +9,10 @@ Four questions that come up in most teams that maintain a system for more than a
 - "We tried GraphQL before. Why did we stop?" Three people remember three different reasons.
 - "Why does `mise.toml` say `go = "1.27.4"` and not `latest`?" Someone changes it back to `latest`, and the versions on laptops and in CI drift apart again.
 
+??? term "GraphQL"
+
+    An API style in which the client sends a query that names exactly the fields it wants, often across several related objects, and gets back one JSON response of that shape. There is usually one endpoint (`POST /graphql`) and a typed schema. It suits user interfaces with many different screens, and makes caching, rate limiting and authorization harder than with plain HTTP resources.
+
 The last one is about this repository. The answer exists, but it is hidden in one commit message:
 
 ```console

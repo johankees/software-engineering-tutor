@@ -198,6 +198,10 @@ The order exists, but requests that reach the other replica do not find it. **St
 
 The app is self-contained and serves HTTP on a port from config, instead of being a module loaded into Apache or a WAR in Tomcat. Every Go service does this by default: `ordersd` listens on `ORDERS_ADDR`. In Kubernetes the container port is the contract, and the Service maps to it. No change is needed.
 
+??? term "Application server"
+
+    A long-running server, such as Apache Tomcat or JBoss, that hosts several Java web applications. Each application is packaged as a WAR file (web application archive) and deployed into the server, which owns the port, the threads and the configuration. A Go binary has its HTTP server built in, so there is nothing to deploy into.
+
 ### VIII. Concurrency: replicas outside, goroutines inside
 
 Scale **out** by running more processes, not up with a bigger one. In Kubernetes that is `replicas` and the HorizontalPodAutoscaler. Inside one process, goroutines handle concurrent requests, so one process per container is normally enough. Two points need attention:
