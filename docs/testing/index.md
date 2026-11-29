@@ -55,7 +55,7 @@ People still matter. They decide **what** correct means, they review the specifi
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on 2026-11-28 on WSL2 (Ubuntu 24.04, kernel 5.15) with Go 1.27.4, gosec 2.30.0 and capslock 0.3.4. All Go code uses only the standard library.
+Each page builds on the one before it. The examples ran on 2026-11-28 on Linux (Ubuntu 24.04, kernel 5.15) with Go 1.27.4, gosec 2.30.0 and capslock 0.3.4. All Go code uses only the standard library.
 
 | #   | Page                                                | You will learn                                                                        |
 | --- | --------------------------------------------------- | ------------------------------------------------------------------------------------- |

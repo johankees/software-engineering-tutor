@@ -339,7 +339,7 @@ ordersd 208369 you      7u  a_inode   0,13        0  17421 [eventpoll:5,6,8]
 ordersd 208369 you      8u  a_inode   0,13        0  17421 [eventfd:130]
 ```
 
-Both ends of the connection are on this machine: the server end is `ordersd`'s fd 6, the client end is the shell's fd 3. In `lsof`, the letter after the fd number is the access mode (`r`, `w`, `u` for both).
+Both ends of the connection are on the same host: the server end is `ordersd`'s fd 6, the client end is the shell's fd 3. In `lsof`, the letter after the fd number is the access mode (`r`, `w`, `u` for both).
 
 Look again at the client end: it belongs to `bash` **and** to `ss`, both as fd 3. `ss` never opened a connection. It **inherited** bash's fd 3 when bash started it, because bash's `exec 3<>` does not set close-on-exec. Keep that in mind; it is the next topic.
 
@@ -598,7 +598,7 @@ The real fix is in how logs are rotated:
     `02000000` (`O_CLOEXEC`) + `04000` (`O_NONBLOCK`) + `02` (`O_RDWR`). A read-write fd in
     non-blocking mode that is closed on `exec`: a typical Go socket.
 
-??? question "3. A Go service under systemd has no `LimitNOFILE=` in its unit. What soft limit does it run with on this machine, and why?"
+??? question "3. A Go service under systemd has no `LimitNOFILE=` in its unit. What soft limit did it run with in this chapter's runs, and why?"
 
     1048575. systemd starts it with soft 1024 and hard 1048576. Go (1.19+) raises the soft limit to
     hard - 1 at start-up, because Go doesn't use `select()`. Child processes get 1024 back.

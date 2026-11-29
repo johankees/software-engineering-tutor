@@ -34,7 +34,7 @@ flowchart LR
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4, plus actionlint 1.7.12, Git Town 24.2.0, release-please 17.11.2 (action v5.0.0), kind v0.33.0, kubectl v1.37.3, Flux 2.10.1 and OpenTofu v1.13.10.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4, plus actionlint 1.7.12, Git Town 24.2.0, release-please 17.11.2 (action v5.0.0), kind v0.33.0, kubectl v1.37.3, Flux 2.10.1 and OpenTofu v1.13.10.
 
 | #   | Page                                                  | You will learn                                                                          |
 | --- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |

@@ -8,7 +8,7 @@
 - "We put a pre-commit hook in the repo. Why doesn't it run for new team members?"
 - "Anyone can set `user.email` to the CTO's address. How do we know who really made a commit?"
 
-The last page of the chapter is about adapting Git to your needs: config that changes by repo, attributes that change how files are stored, hooks that run your code, and signatures that prove who you are. The worked example is this book's author's real setup (the dotfiles).
+The last page of the chapter is about adapting Git to your needs: config that changes by repo, attributes that change how files are stored, hooks that run your code, and signatures that prove who you are. The worked example is one real set of dotfiles, called **the example setup** below. Your own setup will differ; the ideas carry over.
 
 ## The idea: layered configuration
 
@@ -64,7 +64,7 @@ Run `git config list --show-scope --show-origin` on your own machine once. Most 
 | `onbranch:<pattern>`               | the checked-out branch matches                                     |
 | `hasconfig:remote.*.url:<pattern>` | any remote URL in the config matches                               |
 
-This setup's global config uses all the ideas. Simplified:
+The example setup's global config uses all the ideas. Simplified:
 
 ```ini
 [include]
@@ -94,7 +94,7 @@ The same method solves "wrong email in the wrong project": put `user.email` in a
 
 ### `gitdir:` vs `worktree:` for linked worktrees
 
-This setup used to have:
+The example setup used to have:
 
 ```ini
 [includeIf "gitdir:~/.cache/agent/worktrees/**"]
@@ -119,12 +119,12 @@ $ git config list | grep ^demo
 demo.worktree=matched
 ```
 
-(Sandbox home shortened to `~`.) Only `worktree:` matched. A `gitdir:` pattern for a folder of **linked** worktrees never matches, and Git does not warn you. For that job, use `worktree:`. That is now the fix in this setup: `[includeIf "worktree:~/.cache/agent/worktrees/**"]`.
+(Sandbox home shortened to `~`.) Only `worktree:` matched. A `gitdir:` pattern for a folder of **linked** worktrees never matches, and Git does not warn you. For that job, use `worktree:`. That is now the fix in the example setup: `[includeIf "worktree:~/.cache/agent/worktrees/**"]`.
 
 !!! warning "Config fails silently"
 
     A typo in an `includeIf` path, or a key that does not exist, is ignored. For example,
-    this setup's config had `rebase.interactive = true`, but `git-config(1)` in 2.56 has no such
+    the example setup's config had `rebase.interactive = true`, but `git-config(1)` in 2.56 has no such
     key (it does have `rebase.autoSquash`, `rebase.autoStash` and `rebase.updateRefs`). Always check
     with `git config get --show-origin <key>` from inside the repo where it should apply.
 
@@ -145,7 +145,7 @@ The rule: the **repository** stores LF. Conversion happens at the edges.
 
 `text=auto` normalises line endings for files Git detects as text. `eol=` sets what you get **on disk** at checkout. `binary` is a built-in macro for `-diff -merge -text`. Commit a `.gitattributes` like this, and the CRLF problem stops for everyone, whatever their personal config.
 
-This setup also sets `core.autocrlf = input` globally: convert CRLF to LF on the way **into** the repo, and do no conversion on the way out. That is a good personal safety net on WSL and macOS, but it only protects your own commits. `.gitattributes` protects the repo.
+The example setup also sets `core.autocrlf = input` globally: convert CRLF to LF on the way **into** the repo, and do no conversion on the way out. That is a good personal safety net on Linux and macOS, and on WSL, where Windows editors can write CRLF into Linux files. But it only protects your own commits. `.gitattributes` protects the repo.
 
 ### Diff drivers
 
@@ -191,7 +191,7 @@ Your file on disk has the real password. The blob in the index (and so in every 
 
 ### How Git LFS works
 
-Git LFS is a clean/smudge filter. This setup's global config has:
+Git LFS is a clean/smudge filter. The example setup's global config has:
 
 ```ini
 [filter "lfs"]
@@ -252,10 +252,10 @@ Server-side hooks (`pre-receive`, `update`, `post-receive`, ...) run on the serv
 By default hooks are executable files in `.git/hooks/<name>`. `.git/` is never transferred by clone or fetch, so **hooks are never cloned**. That is deliberate: otherwise cloning a stranger's repo would run a stranger's code on your machine. Three ways to share hooks anyway:
 
 1. **`core.hooksPath`**: point Git at a folder, for example a committed `.githooks/` directory. Each developer sets it once (`git config core.hooksPath .githooks`).
-2. **Templates**: `git init` and `git clone` copy files from a **template directory** into the new `.git/`. This setup sets `init.templateDir = ~/.config/git/template`, so every new repo gets its `prepare-commit-msg` hook.
+2. **Templates**: `git init` and `git clone` copy files from a **template directory** into the new `.git/`. The example setup sets `init.templateDir = ~/.config/git/template`, so every new repo gets its `prepare-commit-msg` hook.
 3. **Config-based hooks** (new in recent Git): `hook.<name>.command` and `hook.<name>.event` in any config file. See below.
 
-The template hook of this setup, in a sandbox:
+The template hook of the example setup, in a sandbox:
 
 ```console
 $ git init -q --template="$PWD/tmpl" hooks && cd hooks && ls .git/hooks
@@ -376,7 +376,7 @@ Date:   Thu Jan 1 12:00:00 2026 +0000
     signed commit
 ```
 
-(The key was generated for this run, so your hash and key fingerprint will differ.) This setup sets `log.showSignature = true`, so every `git log` does this check for every commit it shows. That is good for awareness, but it costs a little time on long logs.
+(The key was generated for this run, so your hash and key fingerprint will differ.) The example setup sets `log.showSignature = true`, so every `git log` does this check for every commit it shows. That is good for awareness, but it costs a little time on long logs.
 
 For scripts, use the format placeholders:
 
@@ -397,10 +397,10 @@ $ git log --format="%h %G? %s"
 
 ### FIDO2 security keys (`-sk`)
 
-This setup signs with **FIDO2 hardware keys**: `ed25519-sk` SSH keys, where the private key never leaves the token. Two consequences:
+The example setup signs with **FIDO2 hardware keys**: `ed25519-sk` SSH keys, where the private key never leaves the token. Two consequences:
 
-- **Every signature needs a touch** (the "user presence" check), unless the key was made with `-O no-touch-required`. A rebase that rewrites 20 commits asks for 20 touches. That is why this setup's agent worktrees try to turn signing off: a sandboxed agent cannot touch your key.
-- The public key can be fetched from the token. This setup sets `gpg.ssh.defaultKeyCommand = "dot ssh-sk get --git"` instead of a fixed `user.signingKey`. Git runs that command when `user.signingKey` is not set; the first line of its output must be the public key with the `key::` prefix. So whichever security key is plugged in is the one used.
+- **Every signature needs a touch** (the "user presence" check), unless the key was made with `-O no-touch-required`. A rebase that rewrites 20 commits asks for 20 touches. That is why the example setup's agent worktrees try to turn signing off: a sandboxed agent cannot touch your key.
+- The public key can be fetched from the token. The example setup sets `gpg.ssh.defaultKeyCommand = "dot ssh-sk get --git"` instead of a fixed `user.signingKey`. Git runs that command when `user.signingKey` is not set; the first line of its output must be the public key with the `key::` prefix. So whichever security key is plugged in is the one used.
 
 ### Verifying in CI
 

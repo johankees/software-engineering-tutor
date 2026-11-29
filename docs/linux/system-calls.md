@@ -297,7 +297,7 @@ The Go runtime finds `__vdso_clock_gettime` at start-up and uses it for `time.No
     The vDSO reads the CPU's time stamp counter (TSC) directly. If the kernel's clock source can't be
     read from user mode, every `clock_gettime` silently becomes a real system call. This happened on
     older cloud VMs with the `xen` clock source. Check yours:
-    `cat /sys/devices/system/clocksource/clocksource0/current_clocksource`. This machine says `tsc`, which the vDSO can use.
+    `cat /sys/devices/system/clocksource/clocksource0/current_clocksource`. In this run it says `tsc`, which the vDSO can use.
 
 ## How much does a system call cost?
 
@@ -392,7 +392,7 @@ PASS
 ok  	bench	7.169s
 ```
 
-What the numbers say (on this WSL2 laptop; yours will differ, but the ratios will be similar):
+What the numbers say (from one run in a Linux VM; yours will differ, but the ratios will be similar):
 
 | Operation                        | Cost   | Compared to a function call |
 | -------------------------------- | ------ | --------------------------- |

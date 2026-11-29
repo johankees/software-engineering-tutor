@@ -257,7 +257,7 @@ Sigstore made **Rekor v2** generally available in October 2025. It is a **tile-b
 - Rekor v2 returns **no signed entry timestamp**. The trusted time comes from a separate **timestamp authority** (TSA), which signs an RFC 3161 timestamp over the signature. Sigstore runs a public one at `timestamp.sigstore.dev`. In a bundle it appears under `timestampVerificationData.rfc3161Timestamps`.
 - Log URLs are no longer fixed. The 2025 shard is `https://log2025-1.rekor.sigstore.dev`, and it will be shut down one day. Clients learn which logs exist from the trust root and where to upload from a **signing config**, both distributed through TUF (below).
 
-On this machine (2026-11-28), the public trust root already lists both logs, while the default signing config that cosign v3.1.6 builds still sends new entries to the v1 log:
+On 2026-11-28, the public trust root already lists both logs, while the default signing config that cosign v3.1.6 builds still sends new entries to the v1 log:
 
 ```console
 $ jq -r '.tlogs[] | [.baseUrl, .publicKey.validFor.start] | @tsv' ~/.sigstore/root/tuf-repo-cdn.sigstore.dev/targets/trusted_root.json

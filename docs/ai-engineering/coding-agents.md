@@ -3,7 +3,7 @@
 !!! info "Date and versions"
 
     Written and run on 2026-11-27 with Go 1.27.4 (linux/amd64), Git 2.56.1 and bubblewrap 0.9.0,
-    on WSL2 Ubuntu 24.04. The model on this page is a scripted fake, so every run is
+    on Linux (Ubuntu 24.04). The model on this page is a scripted fake, so every run is
     repeatable and costs nothing. [Building with LLMs in Go](building-with-llms-in-go.md)
     uses the official SDK.
 

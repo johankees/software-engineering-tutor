@@ -41,7 +41,7 @@ flowchart LR
 
 ## Under the hood: a real signed commit
 
-Almost every commit in this repository is signed with an SSH key of type `ED25519-SK`, which lives on a FIDO2 security key. Here is the newest one, verified locally with the author's allowed signers file:
+Almost every commit in this repository is signed with an SSH key of type `ED25519-SK`, which lives on a FIDO2 security key. Here is the newest one, verified locally with an allowed signers file that lists the maintainer's public keys:
 
 ```console
 $ git log --show-signature -1
@@ -99,14 +99,14 @@ GitHub checks the signature when you **push**. For each commit, it needs three t
 2. The key is uploaded to a GitHub account **as a signing key**. For SSH, GitHub has two key types: **authentication** keys (for `git push` over SSH) and **signing** keys. The same public key can be added as both, but it must be added as a signing key to verify commits.
 3. The **committer email** of the commit is a **verified email** of that same account. GitHub matches the committer, not the author.
 
-The author of this repository has four security keys registered as signing keys (one primary, three backups):
+Here is a GitHub account with four security keys registered as signing keys (one primary, three backups):
 
 ```console
 $ gh api user/ssh_signing_keys --jq '.[] | [.title, (.key | split(" ")[0]), .created_at[0:10]] | @tsv'
-YubiKey signing	sk-ssh-ed25519@openssh.com	2026-06-29
-YubiKey signing	sk-ssh-ed25519@openssh.com	2026-06-29
-YubiKey signing	sk-ssh-ed25519@openssh.com	2026-06-29
-YubiKey signing	sk-ssh-ed25519@openssh.com	2026-07-04
+signing key	sk-ssh-ed25519@openssh.com	2026-06-29
+signing key	sk-ssh-ed25519@openssh.com	2026-06-29
+signing key	sk-ssh-ed25519@openssh.com	2026-06-29
+signing key	sk-ssh-ed25519@openssh.com	2026-07-04
 ```
 
 The result of the check is stored with the commit, and you can read it from the REST API:
@@ -528,7 +528,7 @@ Old commits keep verifying; new commits must use the new key. But be precise abo
 ??? question "2. Your branch requires signed commits. A PR with signed commits can't be merged with \"Rebase and merge\". Why, and what are your options?"
 
     GitHub always re-creates the commits for a rebase merge (new committer, new hashes)
-    and has no access to the author's key, so the copies are unsigned. Use a merge commit
+    and has no access to your private key, so the copies are unsigned. Use a merge commit
     or squash (GitHub signs those with its web-flow key), or rebase locally with
     `--gpg-sign` and push the fast-forward yourself.
 

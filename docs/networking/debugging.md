@@ -13,7 +13,7 @@ A ticket lands: "`orderctl` can't connect to the orders API." That one sentence 
 
 Each one has a different fix, and each one is owned by a different team. Guessing wastes hours. This page gives you a **checklist** that walks down the layers in order, a real command for every step, and the exact error text each failure prints, so you can name the layer from the error alone.
 
-All output on this page is real. It comes from a WSL2 machine: kernel 5.15.167.4, Ubuntu 24.04, Go 1.27.4, curl 8.23.0, OpenSSL 4.1.0, iproute2 6.1. `tcpdump`, `tshark`, `dig` and `traceroute` are not installed here; where the page shows them, it says so. For the Linux side of the box (`ss`, `lsof`, `/proc`), see [Debugging a Linux box](../linux/debugging.md). This page does not repeat it.
+All output on this page is real. It comes from Linux (kernel 5.15.167.4, Ubuntu 24.04) with Go 1.27.4, curl 8.23.0, OpenSSL 4.1.0 and iproute2 6.1. Some of it is what you see when Linux runs in a VM such as WSL2; [Linux in a VM, and macOS](#linux-in-a-vm-and-macos) lists the differences, and the macOS commands for each step. `tcpdump`, `tshark`, `dig` and `traceroute` were not installed for these runs; where the page shows them, it says so. For the Linux side of the box (`ss`, `lsof`, `/proc`), see [Debugging a Linux box](../linux/debugging.md). This page does not repeat it.
 
 ## The idea: walk down, one layer at a time
 
@@ -98,7 +98,7 @@ $ resolvectl query no-such-host.invalid
 no-such-host.invalid: Name 'no-such-host.invalid' not found
 ```
 
-`dig` gives you the raw DNS answer with TTLs. It is not installed here; the [DNS](dns.md) page shows how to build the same query in Go.
+`dig` gives you the raw DNS answer with TTLs. It was not installed for these runs; the [DNS](dns.md) page shows how to build the same query in Go.
 
 <!-- TODO(real-output): dig example.com +noall +answer (dig not installed on the test machine) -->
 
@@ -109,7 +109,7 @@ dig @1.1.1.1 example.com            # ask one server directly, bypassing your re
 
 !!! warning "Tools disagree about names"
 
-    Not every program asks the same resolver. On this machine, `getent` only knows `127.0.0.1` for `localhost`, but curl adds `::1` by itself and tries it first:
+    Not every program asks the same resolver. Here `getent` only knows `127.0.0.1` for `localhost`, but curl adds `::1` by itself and tries it first:
 
     ```console
     $ getent ahosts localhost | grep STREAM
@@ -137,7 +137,7 @@ $ ip route get 2606:4700:10::6814:179a
 RTNETLINK answers: Network is unreachable
 ```
 
-Read the first line as "to reach `1.1.1.1`, hand the packet to the router `192.168.4.1` on `eth1`, and use my address `192.168.4.119` as the source". The second answer is a real failure: this machine has **no IPv6 default route** (`ip -6 route` only lists `fe80::/64`). Every IPv6 address of `example.com` is unreachable from here. Remember that; it shows up again in step 6.
+Read the first line as "to reach `1.1.1.1`, hand the packet to the router `192.168.4.1` on `eth1`, and use my address `192.168.4.119` as the source". The second answer is a real failure: the host has **no IPv6 default route** (`ip -6 route` only lists `fe80::/64`). Every IPv6 address of `example.com` is unreachable from here. Remember that; it shows up again in step 6.
 
 `ping` sends ICMP echo requests and measures the round trip:
 
@@ -164,10 +164,10 @@ From <isp-router> icmp_seq=2 Packet filtered
 
 Two limits of `ping`:
 
-- **It needs a raw socket.** That works here only because the binary has a file capability: `getcap /usr/bin/ping` prints `/usr/bin/ping cap_net_raw=ep`. The other way, unprivileged ICMP sockets, is off on this machine (`net.ipv4.ping_group_range = 1 0` is an empty range). In a slim container image, `ping` is often missing or fails with `Operation not permitted`.
+- **It needs a raw socket.** That works here only because the binary has a file capability: `getcap /usr/bin/ping` prints `/usr/bin/ping cap_net_raw=ep`. The other way, unprivileged ICMP sockets, is off on this host (`net.ipv4.ping_group_range = 1 0` is an empty range). In a slim container image, `ping` is often missing or fails with `Operation not permitted`.
 - **ICMP is not TCP.** Many firewalls drop ICMP and allow TCP 443, or the other way round. "Ping fails" does not mean "the service is down". The real test is the next step.
 
-`traceroute` and `mtr` show each router on the path. They are not installed here.
+`traceroute` and `mtr` show each router on the path. They were not installed for these runs.
 
 <!-- TODO(real-output): traceroute -T -p 443 example.com and mtr -rwc 10 example.com (not installed on the test machine) -->
 
@@ -561,7 +561,7 @@ Go errors read like a path: **operation, network, address, syscall, cause**. `di
 
 <!-- TODO(real-output): curl output for expired.badssl.com and wrong.host.badssl.com (only the Go versions were captured) -->
 
-The curl column for the local cases is real output from this machine:
+The curl column for the local cases is real output:
 
 ```console
 $ curl -sS -o /dev/null http://127.0.0.1:9183/
@@ -706,7 +706,7 @@ Sometimes every tool above says "fine", and it still fails. Then you look at the
 
 ### tcpdump and BPF filters
 
-`tcpdump` captures on an interface and filters in the kernel with **BPF** (Berkeley Packet Filter) expressions, so only the packets you asked for are copied to user space. It needs `CAP_NET_RAW`, so in practice `sudo`. It is not installed on the test machine, so the commands below have no output here.
+`tcpdump` captures on an interface and filters in the kernel with **BPF** (Berkeley Packet Filter) expressions, so only the packets you asked for are copied to user space. It needs `CAP_NET_RAW`, so in practice `sudo`. It was not installed for these runs, so the commands below have no output here.
 
 <!-- TODO(real-output): tcpdump -i lo -nn 'tcp port 9180' during one curl to ordersd (tcpdump not installed on the test machine) -->
 
@@ -735,7 +735,7 @@ A capture flag worth knowing: `-s 0` (the default today) captures whole packets;
 
 ### Wireshark
 
-Wireshark is the graphical version: it opens a `.pcap`, decodes every protocol, and follows streams. On WSL2, the usual flow is: capture to a file in Linux, open it with Wireshark on Windows (`\\wsl$\...` paths work in its file dialog).
+Wireshark is the graphical version: it opens a `.pcap`, decodes every protocol, and follows streams. When Linux runs in a VM, the usual flow is: capture to a file in Linux, then open it with Wireshark on the host. On WSL2, `\\wsl$\...` paths work in its file dialog.
 
 <!-- TODO(real-output): screenshot or tshark output of orders.pcap in Wireshark (Wireshark/tshark not installed on the test machine) -->
 
@@ -748,7 +748,7 @@ Two useful features: **Follow → TCP Stream** shows one conversation as text, a
 
 ### Try it: capture real packets without root
 
-`tcpdump` is not installed here, and we have no root. But capturing only needs `CAP_NET_RAW`, and the [namespaces](../linux/namespaces-and-cgroups.md) page showed that `unshare -Urn` makes you root of a fresh user **and** network namespace. In there you hold `CAP_NET_RAW` over a private `lo`. Run a client and a server inside it, and capture with a small Go program that does what tcpdump does at its core: open an `AF_PACKET` socket, read every frame, write it to a `.pcap` file.
+`tcpdump` was not installed for these runs, and they had no root. But capturing only needs `CAP_NET_RAW`, and the [namespaces](../linux/namespaces-and-cgroups.md) page showed that `unshare -Urn` makes you root of a fresh user **and** network namespace. In there you hold `CAP_NET_RAW` over a private `lo`. Run a client and a server inside it, and capture with a small Go program that does what tcpdump does at its core: open an `AF_PACKET` socket, read every frame, write it to a `.pcap` file.
 
 ```go title="capture/main.go"
 // Command capture is a tiny tcpdump: it reads every frame on one interface
@@ -928,11 +928,15 @@ Then the frame itself, the first SYN. On `lo` the Ethernet header is 12 zero byt
 
 Clean up: `kill` the `ordersd`, `badserver` and `openssl s_server` processes you started, and remove `$D`.
 
-## WSL2: what is different here
+## Linux in a VM, and macOS
 
-The test machine is WSL2, which puts a Linux VM behind Windows networking. If you debug on WSL2 too, note these differences:
+Much of the output on this page is what you see on WSL2, which puts a Linux VM behind Windows networking. On native Linux you see none of the points below; your interfaces, routes and resolver are the host's own. Other VMs (on macOS too) have their own NAT and DNS forwarding.
 
-- **Two networking modes.** The default is **NAT**: Linux gets a private `172.x` address on `eth0` behind a virtual switch, and Windows forwards `localhost` ports. This machine uses **mirrored** mode (`networkingMode=mirrored` in `%UserProfile%\.wslconfig`): Linux sees the Windows interfaces and the same LAN address (`eth1 192.168.4.119/24` above), and Windows and Linux share `localhost`.
+### WSL2
+
+If you debug on WSL2, note these differences:
+
+- **Two networking modes.** The default is **NAT**: Linux gets a private `172.x` address on `eth0` behind a virtual switch, and Windows forwards `localhost` ports. The output on this page uses **mirrored** mode (`networkingMode=mirrored` in `%UserProfile%\.wslconfig`): Linux sees the Windows interfaces and the same LAN address (`eth1 192.168.4.119/24` above), and Windows and Linux share `localhost`.
 - **Odd routing for `127.0.0.1`.** Mirrored mode adds policy rules, so loopback TCP and UDP go through table 127 and a `loopback0` device instead of plain `lo`:
 
   ```console
@@ -950,7 +954,7 @@ The test machine is WSL2, which puts a Linux VM behind Windows networking. If yo
   1:	from all ipproto udp lookup 127
   ```
 
-  A fresh network namespace on the same machine shows what plain Linux does:
+  A fresh network namespace on the same host shows what plain Linux does:
 
   ```console
   $ unshare -Urn sh -c 'ip link set lo up; ip route get 127.0.0.1'
@@ -962,6 +966,21 @@ The test machine is WSL2, which puts a Linux VM behind Windows networking. If yo
 
 - **The resolver is `10.255.255.254`.** WSL writes `/etc/resolv.conf` (it is a symlink to `/mnt/wsl/resolv.conf`) with `nameserver 10.255.255.254`. That address sits on `lo`, and a DNS proxy run by WSL listens there and forwards queries to Windows ("DNS tunneling"). That is why Go's error said `lookup ... on 10.255.255.254:53`. `ss -ulnp` shows the listener on `10.255.255.254:53` but no process name: it belongs to a WSL process you are not allowed to inspect. `systemd-resolved` runs too, but in "foreign" mode: it does not own `/etc/resolv.conf` and just forwards to the same address. When DNS breaks on WSL2, the problem is often on the Windows side (VPN clients are a common cause).
 - **Capture where the packet is.** A Linux `tcpdump` does not see traffic that Windows handles for you, and a Windows Wireshark does not see traffic between two Linux processes on `lo`. Capture on the side that owns the socket.
+
+### macOS
+
+The six steps are the same on a Mac, but some tools differ. macOS has no `ss`, `ip` or `getent`:
+
+| Step      | Linux                         | macOS                                                    |
+| --------- | ----------------------------- | -------------------------------------------------------- |
+| Name      | `getent ahosts example.com`   | `dscacheutil -q host -a name example.com`                |
+| Route     | `ip route get 1.1.1.1`        | `route -n get 1.1.1.1`                                   |
+| Port      | `nc -vz -w 2 host 443`        | the same                                                 |
+| Sockets   | `ss -tanp`                    | `netstat -an -p tcp`, `lsof -nP -iTCP`                   |
+| TLS, HTTP | `openssl s_client`, `curl -v` | the same, but `/usr/bin/openssl` is LibreSSL (see below) |
+| Capture   | `sudo tcpdump -i eth0`        | `sudo tcpdump -i en0` (`lo0` for loopback)               |
+
+macOS ships LibreSSL as `openssl`, and some of its flags and messages differ. Install OpenSSL (for example with Homebrew) to get the commands on this page exactly. Containers on macOS run in a Linux VM, so their traffic passes through that VM's NAT before it reaches your Mac's interfaces.
 
 ## Traps
 
@@ -1036,7 +1055,7 @@ The test machine is WSL2, which puts a Linux VM behind Windows networking. If yo
 - **HTTP**: `curl -v` shows every layer; `curl -w` with `time_namelookup`, `time_connect`, `time_appconnect`, `time_starttransfer` splits the time. **`EOF`** = clean close without an answer.
 - In Go, `httptrace` gives the same timings from inside the program, including connection reuse. Match errors with `errors.Is`/`errors.As`, never strings.
 - Packet capture is the most reliable evidence: `tcpdump` with BPF filters, Wireshark with display filters. Without root, `unshare -Urn` plus an `AF_PACKET` socket captures real packets into a real `.pcap`.
-- On WSL2, know your mode (NAT or mirrored) and the `10.255.255.254` DNS proxy.
+- In a VM, know its networking. On WSL2: your mode (NAT or mirrored) and the `10.255.255.254` DNS proxy. On macOS, use `dscacheutil`, `route -n get` and `netstat` in place of `getent`, `ip` and `ss`.
 
 ## You finished Networking
 

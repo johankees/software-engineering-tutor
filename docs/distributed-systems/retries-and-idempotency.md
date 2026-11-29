@@ -10,7 +10,7 @@ Five tickets, all from the same day:
 - "Payments recovered at 10:05. Its traffic went up 6×, at exactly 10:05:01, and it fell over again."
 - "Under load, the server's CPU is at 100 % and it answers **nothing** in time."
 
-Every network call can end in three ways: it worked, it failed, or **you don't know**. The third one is the hard one. This page is about handling it: timeouts and deadlines so you stop waiting, retries that don't make things worse, idempotency so retrying is safe, and circuit breakers and load shedding so an overloaded service can recover. Every demo below is a real Go program hitting a real HTTP server on this machine.
+Every network call can end in three ways: it worked, it failed, or **you don't know**. The third one is the hard one. This page is about handling it: timeouts and deadlines so you stop waiting, retries that don't make things worse, idempotency so retrying is safe, and circuit breakers and load shedding so an overloaded service can recover. Every demo below is a real Go program hitting a real HTTP server on the same machine.
 
 ## The idea: unknown outcomes, and how to make retries safe
 

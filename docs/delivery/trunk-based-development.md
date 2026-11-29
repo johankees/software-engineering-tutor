@@ -235,8 +235,8 @@ Read what it did: for each branch, **parent first**, `rebase --onto <parent> <ol
 
 !!! note "Rebase or merge?"
 
-    By default `git town sync` **merges** the parent into each branch. This machine's global
-    Git config sets `git-town.sync-feature-strategy=rebase`, which is why you see `rebase`
+    By default `git town sync` **merges** the parent into each branch. The global Git config
+    used here sets `git-town.sync-feature-strategy=rebase`, which is why you see `rebase`
     above. Rebasing keeps each PR's history clean; merging never rewrites commits that a
     reviewer has already seen. Pick one per team.
 

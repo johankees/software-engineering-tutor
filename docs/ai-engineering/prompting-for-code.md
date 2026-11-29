@@ -18,8 +18,8 @@ On this page you will:
 
 !!! info "Date and versions"
 
-    Written on 2026-11-27. Commands run with Go 1.27.4 (linux/amd64) and git on WSL2
-    Ubuntu 24.04, on a scratch copy of `examples/orders`. No model was called to produce
+    Written on 2026-11-27. Commands run with Go 1.27.4 (linux/amd64) and git on Linux
+    (Ubuntu 24.04), on a scratch copy of `examples/orders`. No model was called to produce
     the outputs on this page: the code changes were written by hand to show what the
     checks look like. Prompts are shown as text; what a given model answers to them changes
     from version to version.

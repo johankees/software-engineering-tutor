@@ -366,7 +366,7 @@ $ git range-diff --creation-factor=100 main 8648819 f80d0ac
 2:  8648819 = 2:  f80d0ac ui: add page
 ```
 
-The fix is inside `api: add endpoint`, the `api` branch moved with it, and range-diff shows exactly what changed. (`GIT_SEQUENCE_EDITOR=:` accepts the todo list without opening an editor. `--creation-factor=100` tells range-diff to pair commits even when their patch changed a lot.) With `rebase.autoSquash=true`, `git rebase -i` does the autosquash part for you; this setup's git config sets it.
+The fix is inside `api: add endpoint`, the `api` branch moved with it, and range-diff shows exactly what changed. (`GIT_SEQUENCE_EDITOR=:` accepts the todo list without opening an editor. `--creation-factor=100` tells range-diff to pair commits even when their patch changed a lot.) With `rebase.autoSquash=true`, `git rebase -i` does the autosquash part for you; the example setup from [Config, hooks and signing](config-hooks-signing.md) sets it.
 
 ## Merge or rebase?
 

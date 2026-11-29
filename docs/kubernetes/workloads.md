@@ -406,7 +406,7 @@ $ cat load2.txt
 ok=9842 fail=2
 ```
 
-No refused connections. Both rounds also have a few timeouts. They are not from the rollout: the same loop, with no rollout at all, has them too (`ok=16676 fail=1` in 60 quiet seconds on this laptop, a single `download timed out`). Always measure a quiet baseline before you blame the change.
+No refused connections. Both rounds also have a few timeouts. They are not from the rollout: the same loop, with no rollout at all, has them too (`ok=16676 fail=1` in 60 quiet seconds on the same host, a single `download timed out`). Always measure a quiet baseline before you blame the change.
 
 ## Under the hood: StatefulSets
 

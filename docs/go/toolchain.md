@@ -88,6 +88,8 @@ https://proxy.golang.org,direct
 auto
 ```
 
+`GOROOT` depends on how you installed Go. This one is Homebrew on Linux. With Homebrew on macOS it is under `/opt/homebrew` (Apple silicon) or `/usr/local` (Intel), with the official installer `/usr/local/go`, and with mise under `~/.local/share/mise/installs/go/`.
+
 | Variable      | Meaning                                                                              |
 | ------------- | ------------------------------------------------------------------------------------ |
 | `GOROOT`      | Where Go itself is installed: the compiler and the **standard library** source code. |

@@ -117,7 +117,7 @@ $ kubectl -n tutor-config patch configmap tutor-orders-config --type merge \
 configmap/tutor-orders-config patched
 ```
 
-About a minute later (the pod's clock is UTC, one hour behind the laptop):
+About a minute later (the pod's clock is UTC, one hour behind the host in this run):
 
 ```console
 $ kubectl -n tutor-config exec tutor-cm-demo -- sh -c 'echo LOG_LEVEL=$LOG_LEVEL; ls -la /etc/orders; cat /etc/orders/features.yaml'

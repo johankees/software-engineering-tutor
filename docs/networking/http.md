@@ -494,7 +494,7 @@ MaxIdleConnsPerHost=50: 43153 ok, 0 errors, 66 dials
 
 This reproduces the first ticket:
 
-- With the default, **9981 dials in 2 seconds** and 4096 sockets in `TIME_WAIT`. This WSL machine has only 4097 local ports (44619 to 48715), so the client **ran out of ports**: `cannot assign requested address` is `EADDRNOTAVAIL` from `connect()`. Most Linux machines have about 28,000 ports (32768 to 60999); that buys you a few more seconds, not a fix.
+- With the default, **9981 dials in 2 seconds** and 4096 sockets in `TIME_WAIT`. Under WSL2 the host has only 4097 local ports (44619 to 48715), so the client **ran out of ports**: `cannot assign requested address` is `EADDRNOTAVAIL` from `connect()`. Most Linux machines have about 28,000 ports (32768 to 60999); that buys you a few more seconds, not a fix.
 - With `MaxIdleConnsPerHost: 50`, **66 dials** (a few extra from the dial race above), zero errors, and **twice the throughput**, because no request waits for a handshake. The 66 `TIME_WAIT` entries appear when the program exits and closes its pool.
 
 The fix is configuration, not kernel tuning:
@@ -864,7 +864,7 @@ sequenceDiagram
     K->>A: stream 3 DATA, then stream 5 DATA
 ```
 
-On a clean data-centre network, this rarely matters. On a lossy mobile network, one lost packet can stall all of a page's requests, and HTTP/2 can then be slower than HTTP/1.1 with 6 connections. (This machine has no `netem` qdisc to simulate loss, so there is no demo here.) Fixing this needs a transport that knows about streams. That is QUIC.
+On a clean data-centre network, this rarely matters. On a lossy mobile network, one lost packet can stall all of a page's requests, and HTTP/2 can then be slower than HTTP/1.1 with 6 connections. (The kernel used for these runs has no `netem` qdisc to simulate loss, so there is no demo here.) Fixing this needs a transport that knows about streams. That is QUIC.
 
 ## HTTP/3 and QUIC
 
@@ -905,7 +905,7 @@ alt-svc: h3=":443"; ma=86400
 
 "HTTP/3 is available on port 443 of this host, remember that for 86400 seconds." Browsers then race QUIC against TCP on the next visit. (A newer way is the `HTTPS` DNS record, see [DNS](dns.md).) UDP is blocked on some corporate networks, so a client **must** always be able to fall back to TCP.
 
-Is it faster? Three runs each, from this machine:
+Is it faster? Three runs each, from one client:
 
 ```console
 $ for v in --http1.1 --http2 --http3-only; do for i in 1 2 3; do curl -s -o /dev/null $v -w "$v connect=%{time_connect} tls=%{time_appconnect} first_byte=%{time_starttransfer} http=%{http_version}\n" https://cloudflare.com/; done; done

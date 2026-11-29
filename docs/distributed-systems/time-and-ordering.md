@@ -42,7 +42,7 @@ A computer has two kinds of clock, and Linux offers both:
 | **Wall clock** (time of day) | `CLOCK_REALTIME`  | "It is 12:00:00 UTC". Seconds since 1970-01-01   | **Yes**, forwards and backwards | Roughly, if both are synced                  |
 | **Monotonic clock**          | `CLOCK_MONOTONIC` | "N seconds since some point", usually since boot | **No**, only moves forwards     | **No**: each machine has its own start point |
 
-The wall clock comes from a quartz crystal plus corrections. A crystal's speed depends on temperature and age, so the clock **drifts**: tens of parts per million (ppm) is normal for cheap hardware. **NTP** (Network Time Protocol, here via `systemd-timesyncd`) asks time servers over the network and corrects the clock: it **slews** small errors (runs the clock a bit faster or slower) and **steps** big ones (jumps). Here is the laptop that ran this page's examples:
+The wall clock comes from a quartz crystal plus corrections. A crystal's speed depends on temperature and age, so the clock **drifts**: tens of parts per million (ppm) is normal for cheap hardware. **NTP** (Network Time Protocol, here via `systemd-timesyncd`) asks time servers over the network and corrects the clock: it **slews** small errors (runs the clock a bit faster or slower) and **steps** big ones (jumps). Here is a Linux machine with `systemd-timesyncd` (`timedatectl` is Linux-only; on macOS the `timed` daemon does this job, and `sntp` queries a time server by hand):
 
 ```console
 $ timedatectl timesync-status
@@ -63,7 +63,7 @@ Root distance: 800us (max: 5s)
 
 Two real numbers to look at:
 
-- **`Offset: -280.927ms`**: at the last check, this clock was 281 ms away from the server's. (WSL2 is a bad case, because the VM's clock falls behind when Windows sleeps. But even well-run servers are often a few milliseconds apart, and after a bad hour, much more.)
+- **`Offset: -280.927ms`**: at the last check, this clock was 281 ms away from the server's. (VMs are a bad case: a VM's clock can fall behind while the host sleeps, and WSL2 is known for this. But even well-run servers are often a few milliseconds apart, and after a bad hour, much more.)
 - **`Frequency: -56.730ppm`**: the correction timesyncd applies to the crystal's speed. Without it, this clock would be off by about 57 µs every second: about 5 seconds a day.
 - **`Delay: 14.048ms`**: the round trip to the time server. NTP can't know if the request or the reply was slower, so its accuracy is limited to about half of this: **±7 ms at best**, before any other error.
 
@@ -217,7 +217,7 @@ after 168h0m0s  ahead by 30.24s
 
 That's the first ticket. `shipped` happened **after** `paid` in real time, and even **because of** it (shipping read `paid` first). But its timestamp is earlier, so LWW throws it away. No error, no log line: the update silently vanishes. Skew only has to be bigger than the time between two writes, and 200 ms is not unusual after a short NTP problem.
 
-The drift lines show why clocks need constant correction: at 50 ppm, a machine that loses its NTP server is 4 seconds off after a day. Remember the laptop above needed a −57 ppm correction.
+The drift lines show why clocks need constant correction: at 50 ppm, a machine that loses its NTP server is 4 seconds off after a day. Remember the machine above needed a −57 ppm correction.
 
 Note also what happens with a **TTL lock** (the fifth ticket): worker 1 takes a lock "until 12:00:10" by its clock. Worker 2's clock is 3 s ahead; at its 12:00:10 the lock looks expired, although worker 1 still has 3 seconds. Both hold it. Leases across machines must use durations measured by the **holder's monotonic clock**, with a safety margin, plus a fencing token the resource checks ([Consensus and Raft](consensus-and-raft.md)).
 

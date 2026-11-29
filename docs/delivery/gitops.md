@@ -145,7 +145,7 @@ $ flux check
 ✔ all checks passed
 ```
 
-`bootstrapped: false`: in a real setup you run `flux bootstrap github` (or `gitlab`, `git`) instead. It does the same install, **commits** these manifests into your config repo, and creates a `GitRepository` pointing at that repo, so Flux manages its own upgrades from Git. It needs write access to a Git server, which this laptop cluster does not have.
+`bootstrapped: false`: in a real setup you run `flux bootstrap github` (or `gitlab`, `git`) instead. It does the same install, **commits** these manifests into your config repo, and creates a `GitRepository` pointing at that repo, so Flux manages its own upgrades from Git. It needs write access to a Git server, which a local `kind` cluster does not have.
 
 ### A source and a Kustomization
 
@@ -401,7 +401,7 @@ The `kubectl` annotation is gone, the `tutor-tool` one stayed. kustomize-control
 
 ## Under the hood: Argo CD
 
-Argo CD is the other widely used GitOps controller. It does the same job with a different design. The `argocd` CLI is not installed on this machine, so here is the concept only:
+Argo CD is the other widely used GitOps controller. It does the same job with a different design. The `argocd` CLI was not installed when this page was written, so here is the concept only:
 
 !!! tip "New tool: `argocd`"
 
@@ -444,7 +444,7 @@ spec:
       selfHeal: true
 ```
 
-<!-- TODO(real-output): argocd app get / argocd app diff for this Application. The argocd CLI is missing on this machine and Argo CD is not installed on the cluster. Expect "Sync Status: Synced" and "Health Status: Healthy", and after a hand edit "OutOfSync" with the changed field in `argocd app diff`. -->
+<!-- TODO(real-output): argocd app get / argocd app diff for this Application. The argocd CLI was missing when this page was written, and Argo CD is not installed on the cluster. Expect "Sync Status: Synced" and "Health Status: Healthy", and after a hand edit "OutOfSync" with the changed field in `argocd app diff`. -->
 
 Choose by team, not by feature list. Teams that want a UI and one control plane for many clusters tend to pick Argo CD. Teams that want small controllers and "everything is a Kubernetes resource" tend to pick Flux. Both are fine. Mixing both on one cluster is not.
 

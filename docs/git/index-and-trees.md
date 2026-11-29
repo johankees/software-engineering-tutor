@@ -163,7 +163,7 @@ To know whether `hello.txt` changed, Git could read and hash every file. In a re
 
 So a `git status` costs about one `lstat()` per tracked file, plus reading the directories to find **untracked** files. For huge repos, both of those still add up. Two features cut them down:
 
-- **`core.untrackedCache`** stores directory mtimes in the index (`UNTR`). If a directory's mtime did not change, nothing was added or removed in it, so Git skips reading it. Test whether your file system supports it with `git update-index --test-untracked-cache`. On this machine:
+- **`core.untrackedCache`** stores directory mtimes in the index (`UNTR`). If a directory's mtime did not change, nothing was added or removed in it, so Git skips reading it. Test whether your file system supports it with `git update-index --test-untracked-cache`. A file system that supports it prints:
 
   ```console
   $ git update-index --test-untracked-cache

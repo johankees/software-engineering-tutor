@@ -32,7 +32,7 @@ flowchart LR
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on 2026-11-27 on WSL2 (Ubuntu 24.04, kernel 5.15) with Go 1.27.4 and the Anthropic Go SDK (`github.com/anthropics/anthropic-sdk-go/v2`) v2.15.0. No real model was called: every model on these pages is a small Go program or a local `httptest` fake, so you can run all of it for free, with no API key.
+Each page builds on the one before it. The examples ran on 2026-11-27 on Linux (Ubuntu 24.04, kernel 5.15) with Go 1.27.4 and the Anthropic Go SDK (`github.com/anthropics/anthropic-sdk-go/v2`) v2.15.0. No real model was called: every model on these pages is a small Go program or a local `httptest` fake, so you can run all of it for free, with no API key.
 
 | #   | Page                                                    | You will learn                                                                           |
 | --- | ------------------------------------------------------- | ---------------------------------------------------------------------------------------- |

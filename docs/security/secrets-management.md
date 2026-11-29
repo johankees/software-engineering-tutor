@@ -115,7 +115,7 @@ found in blobs/sha256/f4ec1ea0e73919776cba50ed5fe1f452dc6f2103a872359bdbbc54ecba
 API_KEY=tutor_fake_key_0123456789abcdef
 ```
 
-Anyone who can pull the image can read both. The fix is BuildKit's **build secrets**: `RUN --mount=type=secret,id=deploy_token ...` mounts the secret as a file for that one `RUN` step, and it is never written to a layer or to the history. (This machine only has Docker's legacy builder, which prints a deprecation warning and has no `--mount`; with `docker buildx` it works the same everywhere.) Even better: make the build not need a secret at all, for example by downloading private modules through a company proxy that trusts the CI identity.
+Anyone who can pull the image can read both. The fix is BuildKit's **build secrets**: `RUN --mount=type=secret,id=deploy_token ...` mounts the secret as a file for that one `RUN` step, and it is never written to a layer or to the history. (Docker's legacy builder, used when the `buildx` plugin is missing, prints a deprecation warning and has no `--mount`; with `docker buildx` it works the same everywhere.) Even better: make the build not need a secret at all, for example by downloading private modules through a company proxy that trusts the CI identity.
 
 ## Under the hood: Vault
 
@@ -668,7 +668,7 @@ gitleaks dir .                       # scan the working tree
 trufflehog git file://. --only-verified   # also asks the provider if the key is live
 ```
 
-<!-- TODO(real-output): gitleaks and trufflehog are not installed on this machine; run them on the leak repo and show their findings. -->
+<!-- TODO(real-output): gitleaks and trufflehog were not installed when this page was written; run them on the leak repo and show their findings. -->
 
 Where to run a scanner:
 

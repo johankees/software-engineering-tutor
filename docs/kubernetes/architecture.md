@@ -384,9 +384,9 @@ tutor-control-plane   Ready    control-plane   113s   v1.37.0   172.18.0.3    <n
 tutor-worker          Ready    <none>          101s   v1.37.0   172.18.0.2    <none>        Debian GNU/Linux 13 (trixie)   5.15.167.4-microsoft-standard-WSL2 (amd64)   containerd://2.3.4
 ```
 
-The API server listens on port 6443 inside the container, published on `127.0.0.1:46318` on the host. Both nodes share the host's kernel (WSL2, 5.15).
+The API server listens on port 6443 inside the container, published on `127.0.0.1:46318` on the host. Both nodes share the host's kernel. The `KERNEL-VERSION` above is what WSL2 reports. On native Linux it is your distribution's kernel, and on macOS it is the kernel of the Docker VM.
 
-**Why the `failCgroupV1` patch?** This machine is a cgroup v1 hybrid (see [Namespaces and cgroups](../linux/namespaces-and-cgroups.md#this-machine-hybrid-mode)), and the kind nodes inherit it:
+**Why the `failCgroupV1` patch?** On a cgroup v1 hybrid host, such as WSL2 with kernel 5.15 (see [Namespaces and cgroups](../linux/namespaces-and-cgroups.md#hybrid-mode-as-in-wsl2)), the kind nodes inherit v1. On a pure cgroup v2 host you don't need the patch, and it changes nothing there. Check yours:
 
 ```console
 $ docker exec tutor-control-plane stat -fc %T /sys/fs/cgroup
@@ -606,7 +606,7 @@ Clean up with `kubectl delete namespace tutor-architecture`.
 - **Editing a static pod with `kubectl`.** The mirror is read-only, and deleting it does nothing useful. Edit the file on the node.
 - **Talking to etcd directly from your tools.** Everything must go through the API server, or you skip validation, admission, RBAC and the watch notifications that controllers depend on.
 - **Pinning `kubectl` far from the server.** `kubectl` supports one minor version up and down from the API server. Here it is 1.37.3 against 1.37.0, fine.
-- **cgroup v1 nodes.** Kubernetes 1.35+ refuses them by default for good reasons (cgroup v1 is in maintenance mode). The `failCgroupV1: false` patch is for this laptop only.
+- **cgroup v1 nodes.** Kubernetes 1.35+ refuses them by default for good reasons (cgroup v1 is in maintenance mode). The `failCgroupV1: false` patch is for a local hybrid host only.
 
 ??? term "Minor version"
 

@@ -762,13 +762,13 @@ PASS
 ok  	example.com/grpcdemo/bench	12.956s
 ```
 
-(WSL2, Go 1.27.4, grpc-go 1.85.0, protobuf-go 1.36.12. Your numbers will differ; the ratios are what matter. Repeated runs moved each number by about 10 %.)
+(Linux in a VM, Go 1.27.4, grpc-go 1.85.0, protobuf-go 1.36.12. Your numbers will differ; the ratios are what matter. Repeated runs moved each number by about 10 %.)
 
 What the numbers say:
 
 - **Size: 2.7× smaller raw, 1.4× smaller with gzip.** No field names is a big win on the raw bytes. Compression takes most of JSON's repeated names away again, so on a gzipped public API the gap is small.
 - **CPU: protobuf encodes 2.8× faster and decodes about 2× faster** than JSON. That is real, and it adds up on a service doing 50,000 messages per second, or on large messages.
-- **Latency of one call: the same.** About 460 µs both ways. The 2 µs saved on encoding disappear in the time of a loopback round trip, goroutine wake-ups, and HTTP machinery. (Loopback on WSL2 is slow; on bare Linux expect tens of µs, but still the same for both.) On a real network with 0.5 ms or more between services, the format matters even less. This explains the first problem in the list: **gRPC did not make the call faster because encoding was never the slow part.**
+- **Latency of one call: the same.** About 460 µs both ways. The 2 µs saved on encoding disappear in the time of a loopback round trip, goroutine wake-ups, and HTTP machinery. (Loopback in a VM such as WSL2 is slow; on bare Linux expect tens of µs, but still the same for both.) On a real network with 0.5 ms or more between services, the format matters even less. This explains the first problem in the list: **gRPC did not make the call faster because encoding was never the slow part.**
 - **Many callers at once: gRPC slightly ahead,** with 64 goroutines: one HTTP/2 connection carries all calls as streams, where HTTP/1.1 needs a connection per call in flight. The gain is small here; it grows with connection setup cost (TLS), and over a real network.
 - **gRPC allocates more per call** (177 against 86 allocations). The framework does more work per call: HTTP/2 framing, metadata, interceptors, flow control.
 

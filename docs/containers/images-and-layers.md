@@ -139,7 +139,7 @@ $ jq -r '.layers[] | "\(.size)\t\(.mediaType | sub("application/";""))"' 92aefe8
 2957059	vnd.docker.image.rootfs.diff.tar.gzip
 ```
 
-Twelve OCI layers from the distroless base, and our own layer last, with a **Docker** media type. The old builder on this machine writes the older Docker type for new layers, and keeps the base's layers exactly as they were (it cannot change their type without changing their bytes, and so their digests). Every runtime accepts both.
+Twelve OCI layers from the distroless base, and our own layer last, with a **Docker** media type. The old builder used here writes the older Docker type for new layers, and keeps the base's layers exactly as they were (it cannot change their type without changing their bytes, and so their digests). Every runtime accepts both.
 
 ??? term "Media type"
 
@@ -362,7 +362,7 @@ $ crane manifest gcr.io/distroless/static-debian12:nonroot | sha256sum
 afa5c872c891853ca7fcf1f12c3edb23f7eeef36189728842dd51042ff57f7ab  -
 ```
 
-The local copy has the same ID, because this machine pulled the same bytes:
+The local copy has the same ID, because the local pull got the same bytes:
 
 ```console
 $ docker image inspect gcr.io/distroless/static-debian12:nonroot --format '{{.Id}}'
@@ -400,7 +400,7 @@ f8f7116c7de2  linux/s390x
 9154fe977c98  linux/ppc64le
 ```
 
-When this amd64 machine pulled `nonroot`, Docker fetched the index, picked the `linux/amd64` entry, and fetched that manifest. A Mac with Apple silicon picks `linux/arm64/v8` from the same tag. That's how one name works everywhere, and also how "works on my Mac" happens: your laptop and the server ran **different** images. Our own `tutor-ordersd:dev` has only an amd64 manifest. Pushed as-is, it would fail on an arm64 node with `exec format error`. [Building images](building-images.md) builds a multi-arch index.
+When an amd64 machine pulls `nonroot`, Docker fetches the index, picks the `linux/amd64` entry, and fetches that manifest. A Mac with Apple silicon picks `linux/arm64/v8` from the same tag. That's how one name works everywhere, and also how "works on my Mac" happens: your laptop and the server ran **different** images. Our own `tutor-ordersd:dev` has only an amd64 manifest. Pushed as-is, it would fail on an arm64 node with `exec format error`. [Building images](building-images.md) builds a multi-arch index.
 
 ### Walking the chain over HTTP
 

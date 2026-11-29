@@ -34,7 +34,7 @@ flowchart LR
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4, plus sops 3.13.3, OpenSSL 4.1.0, GnuPG 2.5.24, cosign v3.1.6, syft 1.57.2, crane 0.22.1, `govulncheck` (as a Go tool in `examples/orders`), and containers for Vault 1.21.4, Dex v2.44.0, OPA 1.23.0 and PostgreSQL 18.7.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4, plus sops 3.13.3, OpenSSL 4.1.0, GnuPG 2.5.24, cosign v3.1.6, syft 1.57.2, crane 0.22.1, `govulncheck` (as a Go tool in `examples/orders`), and containers for Vault 1.21.4, Dex v2.44.0, OPA 1.23.0 and PostgreSQL 18.7.
 
 | #   | Page                                            | You will learn                                                                                 |
 | --- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |

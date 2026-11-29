@@ -42,7 +42,7 @@ A claim that nobody checks protects nothing. The last step, verification at depl
 
 ## Reading order
 
-Each page builds on the one before it. The commands ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Git 2.56.1, gh 2.106.0, cosign v3.1.6, syft 1.57.2, crane 0.22.1, actionlint 1.7.12, GoReleaser and Flux 2.10.1, against this site's own repository and the `orders` service.
+Each page builds on the one before it. The commands ran on Linux (Ubuntu 24.04, kernel 5.15) with Git 2.56.1, gh 2.106.0, cosign v3.1.6, syft 1.57.2, crane 0.22.1, actionlint 1.7.12, GoReleaser and Flux 2.10.1, against this site's own repository and the `orders` service.
 
 | #   | Page                                                      | You will learn                                                                                |
 | --- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |

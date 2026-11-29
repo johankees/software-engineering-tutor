@@ -82,12 +82,14 @@ The number in brackets is an **inode number** on a hidden filesystem (`nsfs`). T
 
 Two odd ones: `pid_for_children` and `time_for_children`. A process can never change its own PID, so a new PID (or time) namespace only applies to the **children** it creates from now on.
 
-!!! note "WSL2 is already a container"
+!!! note "Under WSL2, the host is already in namespaces"
 
     The `mnt`, `pid`, `uts` and `ipc` numbers above are not the kernel's first namespaces
-    (those are around `4026531836`). WSL2 runs each Linux distribution in its own set of
-    namespaces, under a small `init` process from Microsoft. So the "host" in every example
-    on this page is itself in namespaces. It does not change anything you will see.
+    (those are around `4026531836`). This is what you see under WSL2, which runs each Linux
+    distribution in its own set of namespaces, under a small `init` process from Microsoft.
+    So the "host" in every example on this page is itself in namespaces. On native Linux,
+    a login shell is usually in the first namespaces. It does not change anything else you
+    will see.
 
 ### Three system calls, three tools
 
@@ -168,7 +170,7 @@ $ unshare --map-auto -r sh -c 'cat /proc/self/uid_map'
 unshare: failed to execute newuidmap: Permission denied
 ```
 
-`newuidmap` (Ubuntu package `uidmap`) is not installed on this machine, so the range is there but nobody can use it.
+`newuidmap` (Ubuntu package `uidmap`) was not installed for this run, so the range is there but nobody can use it.
 
 You can do the same from Go. `os/exec` calls `clone` with the flags you ask for, and writes the maps for you:
 
@@ -234,7 +236,7 @@ $ unshare -Urpf --mount-proc sh -c 'echo $$; ps -o pid,user,comm'
       2 root     ps
 ```
 
-PID 1 is special inside a namespace, just like on a real machine (see [Signals and process lifetime](signals-and-processes.md)):
+PID 1 is special inside a namespace, just like PID 1 of the whole system (see [Signals and process lifetime](signals-and-processes.md)):
 
 1. When PID 1 exits, the kernel kills **every** other process in the namespace with `SIGKILL`.
 2. Orphaned processes are re-parented to it, so it must reap zombies.
@@ -267,7 +269,7 @@ $ ls -A scratch | wc -l
 0
 ```
 
-One more detail: **mount propagation**. On a normal systemd machine, `/` is a `shared` mount. A new mount under a shared mount is copied to every namespace that shares it, which would leak your mounts back to the host. `unshare` sets everything to `private` by default (`--propagation private`) to stop that. On this WSL2 machine `/` is already private:
+One more detail: **mount propagation**. On a normal systemd machine, `/` is a `shared` mount. A new mount under a shared mount is copied to every namespace that shares it, which would leak your mounts back to the host. `unshare` sets everything to `private` by default (`--propagation private`) to stop that. Under WSL2, `/` is already private (on a normal systemd machine this prints `shared`):
 
 ```console
 $ findmnt -no PROPAGATION /
@@ -533,9 +535,9 @@ time=2026-11-26T15:51:06.816Z level=INFO msg="shutdown complete" service=ordersd
 Two details:
 
 1. `ordersd` is PID 1 and **did** stop on `SIGTERM`, unlike `sleep` earlier. It installed a handler with `signal.NotifyContext`, so the kernel delivers the signal.
-2. The times end in `Z` (UTC), while the host is in Amsterdam. Go looks for `/etc/localtime`, and our rootfs has no `/etc`. This is why distroless images ship time zone data, and why "the logs in the container are an hour off" is a common problem.
+2. The times end in `Z` (UTC), while the host is in another time zone (UTC+1). Go looks for `/etc/localtime`, and our rootfs has no `/etc`. This is why distroless images ship time zone data, and why "the logs in the container are an hour off" is a common problem.
 
-What is missing compared to `docker run`? Quite a lot: an image made of layers (overlayfs, see [Filesystems](filesystems.md)), a network cable (veth), a `/dev`, dropped capabilities, a seccomp filter, and **cgroup limits**. Right now our box can use all 16 CPUs and all memory. The next section covers the limits.
+What is missing compared to `docker run`? Quite a lot: an image made of layers (overlayfs, see [Filesystems](filesystems.md)), a network cable (veth), a `/dev`, dropped capabilities, a seccomp filter, and **cgroup limits**. Right now our hand-made container can use all 16 CPUs and all memory. The next section covers the limits.
 
 ## Under the hood: cgroups
 
@@ -564,9 +566,9 @@ With v1, the memory tree and the CPU tree could disagree about which group a pro
 
 **v2 is the production norm.** Ubuntu since 21.10, Fedora, Debian 11+, RHEL 9, and every current Kubernetes node image use pure v2. Kubernetes has supported it as stable since 1.25, and systemd 256 and newer refuse to boot on v1 by default.
 
-### This machine: hybrid mode
+### Hybrid mode, as in WSL2
 
-WSL2 (kernel 5.15) still mounts 15 v1 trees (one per controller, plus `name=systemd` for systemd's own bookkeeping), and one v2 tree:
+Not every kernel you meet is pure v2. WSL2 with kernel 5.15 shows the in-between case, and the output below is what it prints. Older distributions and some VMs do the same. WSL2 still mounts 15 v1 trees (one per controller, plus `name=systemd` for systemd's own bookkeeping), and one v2 tree:
 
 ```console
 $ mount -t cgroup2
@@ -603,7 +605,7 @@ $ cat /proc/self/cgroup
 
 One line per v1 tree, plus `0::` for the v2 tree. On a pure v2 machine this file has only the `0::` line. That one-line file is the quickest way to tell which world you're in.
 
-Now ask systemd for limits, as a normal user, the way you would on any modern laptop:
+Now ask systemd for limits, as a normal user, the way you would on any modern Linux desktop:
 
 ```console
 $ systemd-run --user --scope -p MemoryMax=64M -p CPUQuota=50% -p TasksMax=20 --unit=demo-limits2 sleep 30 &
@@ -661,7 +663,7 @@ system_usec 0
 
 128 MiB under a 64 MiB limit, and 1.94 seconds of CPU in 2 seconds under a 20% quota. **Neither limit was enforced.** Why? The user manager (`user@1000.service`) is delegated `cpu memory pids` (`systemctl show user@1000.service -p DelegateControllers`), but delegation only works in v2, and in this v2 tree those controllers don't exist. The v1 trees belong to root, and v1 cannot be delegated safely. So systemd records the setting and does nothing else. It gives no warning.
 
-Some limits **are** active here, set by the root systemd in the v1 trees. `systemd-logind` caps the number of tasks per user:
+Some limits **are** active in hybrid mode, set by the root systemd in the v1 trees. `systemd-logind` caps the number of tasks per user:
 
 ```console
 $ cat /sys/fs/cgroup/pids/user.slice/user-1000.slice/pids.max
@@ -672,12 +674,13 @@ max 0
 
 `pids.events` counts how often a `fork` failed because of the limit. Zero, so far.
 
-!!! tip "Getting pure v2 on WSL2"
+!!! tip "Getting pure v2"
 
-    A common fix is to add `kernelCommandLine = cgroup_no_v1=all` under `[wsl2]` in
-    `%UserProfile%\.wslconfig`, then `wsl --shutdown`. The kernel then gives every
-    controller to the v2 tree. The outputs below marked "to do" are meant to be captured
-    on such a machine (or any modern Linux box).
+    On native Linux, check with `cat /proc/self/cgroup`: one `0::` line means pure v2,
+    and a current distribution gives you that by default. On WSL2, a common fix is to add
+    `kernelCommandLine = cgroup_no_v1=all` under `[wsl2]` in `%UserProfile%\.wslconfig`,
+    then `wsl --shutdown`. The kernel then gives every controller to the v2 tree. The
+    outputs below marked "to do" are meant to be captured on a pure v2 kernel.
 
 ### `memory.max`: the hard memory limit
 
@@ -709,7 +712,7 @@ systemd-run --user --scope --expand-environment=no -p MemoryMax=64M -p MemorySwa
 
 (The `cat` runs in the same scope, so it reads the counters before systemd removes the cgroup. The OOM killer picks the biggest process, `hog`, not the shell.)
 
-In v1 (as on this machine) the same counters live in `memory.oom_control`:
+In v1 (as in the hybrid run above) the same counters live in `memory.oom_control`:
 
 ```console
 $ cat /sys/fs/cgroup/memory/memory.oom_control
@@ -954,7 +957,7 @@ Rule of thumb: set `GOMEMLIMIT` to about 90% of the container's memory limit, le
 - `pivot_root` in a mount namespace, not `chroot`, gives a process its own `/`.
 - A new **network namespace** has only `lo`, and it is down.
 - **cgroup v2** is one tree; `memory.max`, `cpu.max` and `pids.max` are files. `memory.events` and `cpu.stat` show when a limit is reached.
-- This WSL2 machine is **hybrid**: v1 controllers, an empty v2 tree, and user-level limits that are accepted and ignored.
+- **Hybrid** mode (WSL2 with kernel 5.15, and some older systems): v1 controllers, an empty v2 tree, and user-level limits that are accepted and ignored.
 - Go 1.25+ sets `GOMAXPROCS` from the CPU limit. Nothing sets `GOMEMLIMIT` for you: set it to about 90% of the memory limit.
 
 Next: [systemd](systemd.md), which creates these cgroups for every service on the machine, and can put your service in namespaces with one line each. Later, the [Containers](../containers/index.md) chapter adds images, runtimes and networking on top of what you built here.

@@ -873,7 +873,7 @@ Same user, but home is read-only, and `/tmp` is a private, empty directory with 
 !!! note "Resource limits: the same cgroups"
 
     `MemoryMax=`, `CPUQuota=` and `TasksMax=` in `[Service]` write `memory.max`,
-    `cpu.max` and `pids.max` for the unit's cgroup. On this WSL2 machine (hybrid cgroups),
+    `cpu.max` and `pids.max` for the unit's cgroup. With hybrid cgroups (as under WSL2),
     they are accepted and **not enforced** for user units, as shown in
     [Namespaces and cgroups](namespaces-and-cgroups.md). On a normal cgroup v2 server
     they work, and `systemctl status` then shows `Memory:` and `CPU:` lines. Pair

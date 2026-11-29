@@ -59,4 +59,14 @@ The [Building a service](../go/services.md) page already ships `ordersd` in a di
 
 ## How each page works
 
-The same shape as the [Fundamentals](../fundamentals/index.md): **Why care?**, **The idea**, **Under the hood**, **Try it**, **Traps** and **Check yourself**. All output comes from real runs on WSL2 with Docker 29.1 (containerd and runc), Go 1.27.4, `crane`, `syft` and `cosign`.
+The same shape as the [Fundamentals](../fundamentals/index.md): **Why care?**, **The idea**, **Under the hood**, **Try it**, **Traps** and **Check yourself**. All output comes from real runs on Linux with Docker Engine 29.1 (containerd and runc), Go 1.27.4, `crane`, `syft` and `cosign`. A few lines are what you see when Linux runs in a VM such as WSL2, and the pages say what native Linux shows.
+
+## You need a Linux kernel
+
+A Linux container is a Linux process, so it needs a Linux kernel. There is always one somewhere:
+
+- **Linux**: install Docker Engine (or Podman) from your distribution or from Docker's packages. Containers run directly on your kernel.
+- **Windows**: use WSL2, and install Docker Engine inside your distribution, or use Docker Desktop with its WSL2 back end.
+- **macOS**: Docker Desktop, Colima and OrbStack run a small Linux VM, and the `docker` command on macOS talks to the engine inside it.
+
+On macOS, everything you do through the `docker` command works: building and running images, `docker inspect`, `docker exec`, and tools such as `crane`, `syft` and `cosign` that only talk to images and registries. The parts of this chapter that look at a container **from the host** (`/proc/<pid>`, `nsenter`, `runc`, veth pairs, bridges, `iptables`) need a shell on the Linux side, where the engine runs. For those parts, use a Linux VM that you can log in to (Lima, Colima, OrbStack or UTM) and run Docker Engine there.

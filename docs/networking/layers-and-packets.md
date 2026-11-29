@@ -66,7 +66,7 @@ Two things to keep in mind:
 
 ## IP addresses
 
-An **IPv4 address** is 32 bits, written as four bytes in decimal: `192.168.4.119`. An **IPv6 address** is 128 bits, written as eight groups of 16 bits in hex: `fe80::9e91:5f30:80f2:841f`. Here are the addresses on the test machine (WSL2 on Windows):
+An **IPv4 address** is 32 bits, written as four bytes in decimal: `192.168.4.119`. An **IPv6 address** is 128 bits, written as eight groups of 16 bits in hex: `fe80::9e91:5f30:80f2:841f`. Here are the addresses of a Linux host. This one is what WSL2 shows in mirrored mode; on native Linux you see the same kinds of lines, with your own interface names, such as `enp3s0` or `wlan0`:
 
 ```console
 $ ip -br addr
@@ -79,7 +79,7 @@ docker0          DOWN           172.17.0.1/16
 
 Read it per interface:
 
-- **`lo`** is loopback: traffic that never leaves the machine. `127.0.0.1/8` means the whole range `127.0.0.0` to `127.255.255.255` is "this machine". `10.255.255.254` is the `nameserver` in `/etc/resolv.conf` here: WSL's DNS proxy. `::1` is IPv6 loopback.
+- **`lo`** is loopback: traffic that never leaves the machine. `127.0.0.1/8` means the whole range `127.0.0.0` to `127.255.255.255` is "this machine". `10.255.255.254` is WSL2's DNS proxy, the `nameserver` in its `/etc/resolv.conf`; native Linux does not have it. `::1` is IPv6 loopback.
 - **`eth1`** is the real network card. `192.168.4.119/24` is the address **and** the size of the local network (the `/24`, explained next). The `fe80::` address is IPv6 **link-local**: every IPv6 interface has one, and it only works on the local link.
 - **`docker0`** is Docker's bridge, with no containers running (`DOWN`).
 - An interface can have many addresses. An address belongs to an interface, not to the machine.
@@ -93,7 +93,7 @@ $ ip -4 addr show eth1
        valid_lft forever preferred_lft forever
 ```
 
-`mtu 1500` is the biggest packet this link carries (more below). `brd` is the broadcast address of the subnet. `scope global` means the address is valid beyond this link; `scope host` (as on `lo`) means only inside this machine.
+`mtu 1500` is the biggest packet this link carries (more below). `brd` is the broadcast address of the subnet. `scope global` means the address is valid beyond this link; `scope host` (as on `lo`) means only inside the local machine.
 
 ### Addresses with a special meaning
 
@@ -102,7 +102,7 @@ You will meet these ranges in every config file, so learn them once:
 | Range                                                                | Meaning                                                           |
 | -------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`                      | **Private** (RFC 1918). Not routed on the internet; needs NAT     |
-| `127.0.0.0/8`, `::1`                                                 | Loopback: this machine                                            |
+| `127.0.0.0/8`, `::1`                                                 | Loopback: the local machine                                       |
 | `169.254.0.0/16`, `fe80::/10`                                        | Link-local. `169.254.169.254` is the cloud metadata service       |
 | `100.64.0.0/10`                                                      | Carrier-grade NAT, also used by some VPNs and Kubernetes networks |
 | `0.0.0.0`, `::`                                                      | "Any address" when you **listen**; "no address" elsewhere         |
@@ -257,7 +257,7 @@ $ ip route get 192.168.4.50
 
 The first goes **via** the router. The second has no `via`: it is on the link. And `src` is the source address the kernel will put on the packet. This is the command to run when "the service connects from the wrong IP" and the firewall on the other side rejects it.
 
-!!! note "Policy routing on this machine"
+!!! note "Policy routing under WSL2"
 
     `ip route` shows only the `main` table. Linux has several tables, and **rules** (`ip rule`) pick which one to use.
     WSL's mirrored networking mode adds rules so that TCP and UDP to `127.0.0.1` go through its `loopback0`
@@ -277,7 +277,7 @@ The first goes **via** the router. The second has no `via`: it is on the link. A
         cache <local>
     ```
 
-    So on this machine, `ping 127.0.0.1` and `curl 127.0.0.1` take different paths. Kubernetes nodes and VPN clients
+    So under WSL2 in mirrored mode, `ping 127.0.0.1` and `curl 127.0.0.1` take different paths. On native Linux both use `lo`. Kubernetes nodes and VPN clients
     also use policy routing. When `ip route` doesn't explain what you see, check `ip rule` and `ip route show table all`.
 
 ## The next hop: ARP and the neighbour table
@@ -404,7 +404,7 @@ $ unshare -Urn sysctl net.ipv4.ip_local_port_range
 net.ipv4.ip_local_port_range = 32768	60999
 ```
 
-The Linux default (in the fresh namespace) is 32768 to 60999: about 28,000 ports. WSL narrows the host to 4,097 ports, presumably so Linux and Windows don't hand out the same ones in mirrored mode. Either way, a client that opens a **new** connection per request to the same server runs through these quickly, because closed connections keep their port for a while (`TIME_WAIT`, see [TCP](tcp.md)). That is the "cannot assign requested address after 4,000 requests" ticket. The fix is not a bigger range. It is **connection reuse**: one `http.Client` for the whole program.
+The Linux default (in the fresh namespace) is 32768 to 60999: about 28,000 ports. The first line is what WSL2 shows: it narrows the host to 4,097 ports, presumably so Linux and Windows don't hand out the same ones in mirrored mode. Either way, a client that opens a **new** connection per request to the same server runs through these quickly, because closed connections keep their port for a while (`TIME_WAIT`, see [TCP](tcp.md)). That is the "cannot assign requested address after 4,000 requests" ticket. The fix is not a bigger range. It is **connection reuse**: one `http.Client` for the whole program.
 
 Two more port facts:
 
@@ -477,7 +477,7 @@ This explains the "big requests hang" ticket. MSS only knows the MTU **at both e
 
 ## Try it: capture a real packet
 
-`tcpdump` isn't installed here, and needs root anyway. But a **packet socket** (`AF_PACKET`) receives every frame on an interface, headers and all. It needs `CAP_NET_RAW`, which we have inside `unshare -Urn`. Here is a small capturer that decodes Ethernet, ARP, IPv4 and TCP itself, so you can see how each field is read from the bytes:
+`tcpdump` was not installed for these runs, and needs root anyway. But a **packet socket** (`AF_PACKET`) receives every frame on an interface, headers and all. It needs `CAP_NET_RAW`, which we have inside `unshare -Urn`. Here is a small capturer that decodes Ethernet, ARP, IPv4 and TCP itself, so you can see how each field is read from the bytes:
 
 ```go
 // Command sniff prints the TCP packets on one network interface,

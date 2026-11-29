@@ -589,7 +589,7 @@ BenchmarkSmallLookup/map/n=256-16       88253814    14.23 ns/op
 
 (First of three runs; `-benchmem` columns dropped, all were `0 B/op 0 allocs/op`. The n=16 runs were noisy: the slice took 10.9 to 15.1 ns, the map 14.0 to 17.0 ns.)
 
-The map is flat at 12-17 ns: it must hash the whole string every time. The slice grows linearly, and the crossover on this machine is between 16 and 32 keys. Below that, the slice wins, because comparing two short strings that differ early is a few instructions, and the whole slice fits in a cache line or two.
+The map is flat at 12-17 ns: it must hash the whole string every time. The slice grows linearly, and the crossover in these runs is between 16 and 32 keys. Below that, the slice wins, because comparing two short strings that differ early is a few instructions, and the whole slice fits in a cache line or two.
 
 Should you replace your maps with slices? Usually not. The map is never slow, its cost does not depend on n, and code that uses a map says "lookup by key" clearly. But for a fixed, small set of keys (HTTP methods, a handful of statuses, config flags), a slice or a `switch` is fine and often faster.
 
@@ -684,7 +684,7 @@ Twice as fast, half the memory. With the hint, `NewMap` computes the capacity up
 ??? question "6. You look up one of 10 fixed tax categories per order line. Map or slice?"
 
     Either is fine. At around 10 keys, a linear scan of a slice is about as fast as or
-    faster than a map lookup on this machine (crossover between 16 and 32 keys), and needs
+    faster than a map lookup in these runs (crossover between 16 and 32 keys), and needs
     no hashing. A `switch` is fine too. Choose what reads best; it will not be the
     bottleneck. Use a map once the set is large or comes from data.
 

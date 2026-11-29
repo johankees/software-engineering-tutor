@@ -411,7 +411,7 @@ Non-sync'ed 8kB writes:
         write                            662168.606 ops/sec       2 usecs/op
 ```
 
-1.3 ms per `fdatasync`, 2 µs per plain `write`. A factor of 600. So one client committing one row at a time can do at most about 770 commits per second on this laptop. Check it with `pgbench`, which also ships with PostgreSQL (`-i` creates its test tables, `-N` runs a simple insert-and-update transaction, `-T 5` for 5 seconds):
+1.3 ms per `fdatasync`, 2 µs per plain `write`. A factor of 600. So one client committing one row at a time can do at most about 770 commits per second on this disk. Check it with `pgbench`, which also ships with PostgreSQL (`-i` creates its test tables, `-N` runs a simple insert-and-update transaction, `-T 5` for 5 seconds):
 
 ```console
 $ docker exec tutor-pg pgbench -U postgres -i -q -s 1 tutor_storage

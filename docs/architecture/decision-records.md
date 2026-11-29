@@ -246,8 +246,8 @@ decision-makers: repository maintainer
 `mise.toml` installs the tools for this repository: Go, golangci-lint,
 actionlint, bun, Python and zensical. Every entry said `latest` (Python
 said `3.13`). For mise, "latest" means the newest version **already
-installed** on this machine; on a fresh CI runner it means the newest
-**released** version. On 2026-11-26 the laptop ran Go 1.26.5 while CI and
+installed** on the local machine; on a fresh CI runner it means the newest
+**released** version. On 2026-11-26 a developer laptop ran Go 1.26.5 while CI and
 `go.mod` (`go 1.27`) used Go 1.27.4, from the same file.
 
 How do we make every machine run the same tool versions?

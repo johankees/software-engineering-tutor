@@ -626,7 +626,7 @@ spec:
           port: 80
 ```
 
-and run a `curl` loop from the laptop that counts status codes (`000` means `curl` got no answer within its 5-second limit):
+and run a `curl` loop from the host that counts status codes (`000` means `curl` got no answer within its 5-second limit):
 
 ```sh
 #!/bin/sh

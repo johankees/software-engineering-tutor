@@ -57,11 +57,11 @@ sequenceDiagram
 
 `dig +trace go.dev` shows this walk, with the referral from each level.
 
-<!-- TODO(real-output): `dig +trace go.dev` from a network without DNS interception (dig is not installed here, and this machine's DNS traffic is intercepted, see below). -->
+<!-- TODO(real-output): `dig +trace go.dev` from a network without DNS interception (dig was not installed for these runs, and their DNS traffic was intercepted, see below). -->
 
-### Who answers your packets: DNS interception on WSL
+### Who answers your packets: DNS interception
 
-You can walk the chain yourself by sending a query with RD=0 straight to a root server, `a.root-servers.net` (198.41.0.4). A root server only knows the TLDs, so it should answer with a referral to the `.dev` servers. Here is what came back on this machine, using the `ask` tool we build in the next section:
+You can walk the chain yourself by sending a query with RD=0 straight to a root server, `a.root-servers.net` (198.41.0.4). A root server only knows the TLDs, so it should answer with a referral to the `.dev` servers. Here is what came back under WSL2 with mirrored networking, using the `ask` tool we build in the next section:
 
 ```console
 $ ./ask -server 198.41.0.4:53 -norec go.dev A
@@ -82,7 +82,7 @@ go.dev.                       3 A     216.239.32.21
 
 That is impossible for a real root server. It claims to be authoritative for `go.dev`, it offers recursion, and it answered in 3 ms from across the internet. The second query goes to `192.0.2.1`, an address reserved for documentation that no real host uses. It answered too. The TTLs show what happened: 42, then 3, counting down in **one** cache.
 
-Something between this program and the internet answers **every** packet to port 53 itself. Here it is WSL 2 in `networkingMode=mirrored`, whose DNS tunneling hands all DNS traffic to Windows (even TCP port 53 gets the same treatment). Hotel Wi-Fi, corporate networks and some home routers do the same. Remember this when a DNS test "proves" something: first check **who** really answered.
+Something between this program and the internet answers **every** packet to port 53 itself. In this case it is WSL2 with `networkingMode=mirrored`, whose DNS tunneling hands all DNS traffic to Windows (even TCP port 53 gets the same treatment). Hotel Wi-Fi, corporate networks, VPN clients and some home routers do the same. On a network that does not intercept DNS, the root server answers with a referral to the `.dev` servers and no address, as described above. Remember this when a DNS test "proves" something: first check **who** really answered.
 
 ## Under the hood: a DNS message, byte by byte
 
@@ -94,7 +94,7 @@ This is `ask`, a minimal version of `dig`:
 // Command ask is a tiny dig: it builds one DNS query by hand, sends it
 // over UDP, and prints the answer.
 //
-//	ask [-server 10.255.255.254:53] [-norec] [-tcp] [-x] name [type]
+//	ask [-server host:port] [-norec] [-tcp] [-x] name [type]
 package main
 
 import (
@@ -119,11 +119,14 @@ var types = map[string]dnsmessage.Type{
 }
 
 func main() {
-	server := flag.String("server", "10.255.255.254:53", "DNS server (host:port)")
+	server := flag.String("server", "", "DNS server (host:port); default: the first nameserver in /etc/resolv.conf")
 	norec := flag.Bool("norec", false, "clear the RD bit: ask the server only what it knows itself")
 	dump := flag.Bool("x", false, "print the raw bytes")
 	tcp := flag.Bool("tcp", false, "use TCP (2-byte length prefix) instead of UDP")
 	flag.Parse()
+	if *server == "" {
+		*server = systemResolver()
+	}
 	name, qtype := flag.Arg(0), "A"
 	if flag.NArg() > 1 {
 		qtype = strings.ToUpper(flag.Arg(1))
@@ -197,6 +200,19 @@ func main() {
 	section("ADDITIONAL", m.Additionals)
 }
 
+// systemResolver returns the first nameserver in /etc/resolv.conf as host:port.
+func systemResolver() string {
+	data, err := os.ReadFile("/etc/resolv.conf")
+	check(err)
+	for line := range strings.Lines(string(data)) {
+		if f := strings.Fields(line); len(f) >= 2 && f[0] == "nameserver" {
+			return net.JoinHostPort(f[1], "53")
+		}
+	}
+	check(fmt.Errorf("no nameserver in /etc/resolv.conf"))
+	return ""
+}
+
 func body(b dnsmessage.ResourceBody) string {
 	switch r := b.(type) {
 	case *dnsmessage.AResource:
@@ -267,11 +283,11 @@ In the response, the flags are `85 80`, in bits `1000 0101 1000 0000`: QR=1 (a r
 Two details:
 
 - **The ID is the only thing that ties a reply to a question.** UDP has no connection. An attacker who can guess the ID and the source port can inject a fake answer (the 2008 "Kaminsky attack"). That's why both must be random: Go picks a random ID, and the kernel a random source port.
-- **Most servers compress names.** Instead of repeating `02 67 6f 03 64 65 76 00` in every answer, they write `c0 0c`: "the name at offset 12". The Windows proxy here does not compress names. `dnsmessage` reads both.
+- **Most servers compress names.** Instead of repeating `02 67 6f 03 64 65 76 00` in every answer, they write `c0 0c`: "the name at offset 12". The WSL2 proxy in these runs does not compress names. `dnsmessage` reads both.
 
 !!! note "Why the 'aa=true'?"
 
-    A recursive resolver should not set AA. This one (WSL's proxy, see above) sets it on answers
+    A recursive resolver should not set AA. The WSL2 proxy (see above) sets it on answers
     from its own cache: a fresh lookup came back with `aa=false` in 14 ms, the same lookup a moment
     later with `aa=true` in 3 ms. Don't trust the flags of a middlebox.
 
@@ -424,7 +440,7 @@ There is a second kind of "no": **NODATA**. The name exists, but has no record o
 | --------------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | Go's `net` package (pure Go resolver)         | **No.** Every `LookupHost` and every new connection asks again.                                  |
 | glibc `getaddrinfo` (the cgo resolver)        | **No.** Unless `nscd` runs.                                                                      |
-| `systemd-resolved`, the WSL/Windows proxy     | Yes, per machine.                                                                                |
+| `systemd-resolved`, macOS, the WSL2 proxy     | Yes, per machine.                                                                                |
 | CoreDNS in Kubernetes                         | Yes (the `cache` plugin, 30 s by default in the standard config).                                |
 | Your company's resolver, `8.8.8.8`, `1.1.1.1` | Yes, shared by everyone behind it.                                                               |
 | `http.Transport`                              | It caches **connections**, not names. A pooled connection stays on the old IP until it's closed. |
@@ -457,8 +473,8 @@ lo               UNKNOWN        127.0.0.1/8 10.255.255.254/32 ::1/128
 ```
 
 - **`/etc/nsswitch.conf`**, the `hosts:` line: the order of sources. `files dns` means "`/etc/hosts` first, then DNS". Other sources you'll see: `mdns4_minimal` (Avahi, for `.local` names), `resolve` (systemd-resolved over D-Bus), `myhostname`.
-- **`/etc/hosts`**: fixed name-to-address pairs. Wins over DNS with `files dns`. (WSL generates this one too; the line with the machine's own name is left out here.)
-- **`/etc/resolv.conf`**: which servers to ask (`nameserver`, at most 3 are used), the **search list** and options. Here WSL writes it. The `nameserver` is `10.255.255.254`, an address WSL adds to the loopback interface; Windows answers on it. On Ubuntu with systemd-resolved, it's `127.0.0.53` instead, and `resolvectl` shows what is behind it:
+- **`/etc/hosts`**: fixed name-to-address pairs. Wins over DNS with `files dns`. (Under WSL2, WSL generates this one too; the line with the machine's own name is left out here.)
+- **`/etc/resolv.conf`**: which servers to ask (`nameserver`, at most 3 are used), the **search list** and options. The output above is what WSL2 shows: WSL writes this file itself. Its `nameserver` is `10.255.255.254`, an address WSL adds to the loopback interface; Windows answers on it. On native Linux with systemd-resolved (Ubuntu, Fedora), it's `127.0.0.53` instead, and `resolvectl` shows what is behind it:
 
 ```console
 $ resolvectl query go.dev
@@ -475,6 +491,14 @@ go.dev: 216.239.32.21
 -- Data is authenticated: no; Data was acquired via local or encrypted transport: no
 -- Data from: network
 ```
+
+!!! note "On macOS, these files do not decide"
+
+    macOS has no `nsswitch.conf`. It still reads `/etc/hosts`, but its `/etc/resolv.conf` is only
+    a copy for old tools: the real resolver settings live in the system configuration, and
+    `scutil --dns` prints them. On macOS, Go uses the system's resolver by default (the `net`
+    package docs say so), so a Go program there sees the same names as Safari and `curl`.
+    `dig` and `ask` read `/etc/resolv.conf` and ask that server directly.
 
 `getent hosts <name>` (or `getent ahosts`) asks through **nsswitch**, exactly like a C program would. `dig` and our `ask` go straight to a DNS server and skip `/etc/hosts` and the search list. When `dig` works and your program doesn't, this difference is often why.
 
@@ -808,7 +832,7 @@ Always give lookups a deadline through the `context`, as `net/http` does with th
 
 `go.dev` has both A and AAAA records. Which address does `net.Dial` use? Go sorts the addresses by the rules of RFC 6724 (prefer the family you have a real source address for), then races them: it starts with the first family, and if that hasn't connected after **300 ms** (`Dialer.FallbackDelay`), it starts the other family in parallel. First to connect wins. This is "Happy Eyeballs" (RFC 6555), and it hides broken IPv6 from users.
 
-This machine has no global IPv6 address, so Go puts IPv4 first for `go.dev` (as in the `netdns` output above). To see the race, the namespace lab gets an IPv6 network that drops every packet: a `dummy` interface with `2001:db8::1/64`. `dual.test` in `fakedns` points to both `2001:db8::99` (on that dropping network) and `127.0.0.1`, where a web server listens. `dial` prints every `connect(2)` it makes, via `Dialer.ControlContext` (`fakedns` is again logging to `/dev/null`):
+The host in these runs had no global IPv6 address, so Go puts IPv4 first for `go.dev` (as in the `netdns` output above). To see the race, the namespace lab gets an IPv6 network that drops every packet: a `dummy` interface with `2001:db8::1/64`. `dual.test` in `fakedns` points to both `2001:db8::99` (on that dropping network) and `127.0.0.1`, where a web server listens. `dial` prints every `connect(2)` it makes, via `Dialer.ControlContext` (`fakedns` is again logging to `/dev/null`):
 
 ```go
 // Command dial shows Go's Happy Eyeballs: which addresses it tries, and when.

@@ -217,7 +217,7 @@ The `git pull` manual in 2.56 says `--ff-only` is the default "when no method fo
 
 ### What happens with **both** `pull.ff=only` and `pull.rebase=true`?
 
-This setup's dotfiles used to set both. On a diverged branch:
+The example setup from [Config, hooks and signing](config-hooks-signing.md) used to set both. On a diverged branch:
 
 ```console
 $ git -c pull.ff=only -c pull.rebase=true pull
@@ -241,7 +241,7 @@ $ git pull --rebase
 Successfully rebased and updated refs/heads/feature.
 ```
 
-(The `...` hides a hint about a skipped commit.) A command-line `--rebase` beats the `pull.ff=only` config. That is a reasonable combination ("never surprise me"), but know that `pull.rebase=true` alone does nothing for diverged branches here. If you want `git pull` to rebase automatically, remove `pull.ff=only`. That is what this setup now does. With only `pull.rebase=true`, the same diverged branch:
+(The `...` hides a hint about a skipped commit.) A command-line `--rebase` beats the `pull.ff=only` config. That is a reasonable combination ("never surprise me"), but know that `pull.rebase=true` alone does nothing for diverged branches here. If you want `git pull` to rebase automatically, remove `pull.ff=only`. That is what the example setup now does. With only `pull.rebase=true`, the same diverged branch:
 
 ```console
 $ git -c pull.rebase=true pull
@@ -264,10 +264,10 @@ password=s3cret
 
 Git sends what it knows (`protocol`, `host`), the helper adds `username` and `password`. Real helpers store the secret in the OS keychain (`osxkeychain`, Git Credential Manager), in memory (`cache`), or get it from another tool.
 
-This setup uses three helpers, chosen by config:
+The example setup uses three helpers, chosen by config:
 
 - `credential.https://github.com.helper = !gh auth git-credential`: the GitHub CLI hands out its own token for GitHub. Only loaded for repos with a GitHub remote (see [`includeIf hasconfig`](config-hooks-signing.md)).
-- On Linux (WSL), a platform file sets `cache --timeout=86400`: keep credentials in memory for a day. On macOS, Git Credential Manager.
+- On Linux and WSL, a platform file sets `cache --timeout=86400`: keep credentials in memory for a day. On macOS, Git Credential Manager (`osxkeychain` is the built-in alternative).
 - The empty line `helper =` before each one **resets** the list. Helpers add up across config files; an empty value clears the earlier ones, so only the next helper is used.
 
 ## Under the hood: forks and the triangular workflow
@@ -327,7 +327,7 @@ push.default=current
 
 ## Git Town: a stacked-branch tool on top
 
-Doing all of this by hand (fetch upstream, rebase each branch of a stack onto its parent, push, open a PR) is a lot of typing. **Git Town** automates it with plain Git commands. This setup uses it through aliases: `git hack`, `git append`, `git sync`, `git propose`, and more.
+Doing all of this by hand (fetch upstream, rebase each branch of a stack onto its parent, push, open a PR) is a lot of typing. **Git Town** automates it with plain Git commands. The example setup uses it through aliases: `git hack`, `git append`, `git sync`, `git propose`, and more.
 
 The one thing Git Town adds is a **parent for each branch**, stored in normal git config:
 
@@ -368,7 +368,7 @@ With the parents known:
 
 - `git hack x`: new feature branch `x` off the main branch.
 - `git append x` / `git prepend x`: new branch on top of / below the current one in the stack.
-- `git sync` (here an alias for `git town sync --all`): for each local branch, sync its ancestors, pull its own updates, bring in the parent branch, and push. Git Town's help says it **merges** the parent; this setup sets `sync-feature-strategy = rebase`, so it **rebases** onto the parent instead. With an `upstream` remote, main is also synced with upstream. This is the rebase that `pull.ff=only` does not do.
+- `git sync` (here an alias for `git town sync --all`): for each local branch, sync its ancestors, pull its own updates, bring in the parent branch, and push. Git Town's help says it **merges** the parent; the example setup sets `sync-feature-strategy = rebase`, so it **rebases** onto the parent instead. With an `upstream` remote, main is also synced with upstream. This is the rebase that `pull.ff=only` does not do.
 - `git propose`: sync the branch, then open the forge's new-PR page, so the PR only shows the changes against the immediate parent branch.
 
 Everything it does is ordinary Git, so the rest of this chapter still applies. `git town undo` exists for when it does something you did not expect, and the reflog is always there too.
