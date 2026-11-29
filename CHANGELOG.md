@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.0.4](https://github.com/johankees/software-engineering-tutor/compare/v1.0.3...v1.0.4) (2026-11-29)
+
+
+### Content
+
+* **ai-engineering:** explain terms used before their own section ([#39](https://github.com/johankees/software-engineering-tutor/issues/39)) ([f2b8537](https://github.com/johankees/software-engineering-tutor/commit/f2b853704e385bd35d7c10714672bcb89b736374))
+* **algorithms:** explain terms used before their own section ([#38](https://github.com/johankees/software-engineering-tutor/issues/38)) ([fa5a1ab](https://github.com/johankees/software-engineering-tutor/commit/fa5a1ab37c47ca6d9b590890ffb42d165c4aaef0))
+* **architecture:** explain terms used before their own section ([#37](https://github.com/johankees/software-engineering-tutor/issues/37)) ([71495ee](https://github.com/johankees/software-engineering-tutor/commit/71495eeb4bcf5c16225c6195463de88b67b7a21e))
+* **delivery:** explain terms used before their own section ([#34](https://github.com/johankees/software-engineering-tutor/issues/34)) ([8af559c](https://github.com/johankees/software-engineering-tutor/commit/8af559cd426835ecd21116bfd965b954d97998d0))
+* **secure-delivery:** explain terms used before their own section ([#36](https://github.com/johankees/software-engineering-tutor/issues/36)) ([1cb87ce](https://github.com/johankees/software-engineering-tutor/commit/1cb87ce684d4a0639bd9029efdc1393b236cd1c4))
+* **security:** explain terms used before their own section ([#35](https://github.com/johankees/software-engineering-tutor/issues/35)) ([07a2cfa](https://github.com/johankees/software-engineering-tutor/commit/07a2cfacb64eb0b1c6b7633e5fb5cb59c94031b7))
+* **testing:** explain terms used before their own section ([#33](https://github.com/johankees/software-engineering-tutor/issues/33)) ([1587b39](https://github.com/johankees/software-engineering-tutor/commit/1587b39d741ebc9df2ecc40c100878fade5f7db7))
+
 ## [1.0.3](https://github.com/johankees/software-engineering-tutor/compare/v1.0.2...v1.0.3) (2026-11-29)
 
 
