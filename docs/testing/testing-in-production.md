@@ -50,6 +50,10 @@ User acceptance still happens. It moves:
 2. **In production, behind a flag:** the flag is on for the product owner, the team and internal users first (this is often called **dogfooding**). They use the real feature, with real data, in the real system. That is acceptance of the experience.
 3. **With real users, gradually:** 1%, 10%, 50%. The metrics accept or reject it: errors, latency, and business numbers like conversion or refund rate.
 
+??? term "Conversion rate"
+
+    The share of visitors who complete a goal, such as placing an order: 30 orders from 1,000 visits is a 3% conversion rate. A change can have no errors and normal latency and still lower it, for example with a confusing button. That is why business metrics belong in the release decision.
+
 There is no separate environment to keep in sync, and no batch of changes waiting for a sign-off meeting.
 
 ## Under the hood: canary analysis
@@ -254,6 +258,10 @@ Production holds real customers, real money and real data. Tests there need rule
 - **Clean up, idempotently.** A check that creates an order should cancel it, or the test account collects thousands of open orders. Cleanup must work even if the last run crashed halfway.
 - **Least privilege.** The synthetic check's credentials can only act on the test accounts. If they leak, the damage is small. Store them like any other secret ([Secrets management](../security/secrets-management.md)).
 - **Read-only first.** Shadow traffic (copying real requests to the new version and throwing away its answers) and dark launches (running the new code path but not showing its result) test with real inputs and no user-visible effect. They need care with anything that writes: a shadow request must never send an email or charge a card.
+
+??? term "Least privilege"
+
+    Give each person, program or credential only the access it needs for its job, and nothing more. A synthetic check that can only touch test accounts can't harm real customers, even if its key is stolen or its code has a bug. [Security](../security/index.md) applies the same rule everywhere.
 
 ## Traps
 

@@ -14,6 +14,10 @@ The old answer to that question was a test phase: a QA team, a test environment,
 - Static checks run, and the warnings are ignored, because there are 400 of them.
 - Everything passes in the test environment. Production has other data, other traffic and other failures.
 
+??? term "QA (quality assurance)"
+
+    The work of checking that software does what it should before users get it. In many companies it was a separate team of testers who received a finished release, tested it by hand or with scripts, and sent bugs back. UAT is the last round of that, done by the business people who asked for the feature.
+
 This chapter shows a different model. Validation is not a phase at the end. It is a set of **automated checks at every step**, from the specification to production, and each check answers a clear question.
 
 ## The big picture
