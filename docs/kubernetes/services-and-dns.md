@@ -105,7 +105,7 @@ This is why `ping` fails. kube-proxy's rules only match TCP to port 80 (the Serv
 ```console
 $ kubectl -n tutor-services exec tutor-netshoot -- ping -c 2 -W 1 10.96.7.22
 PING 10.96.7.22 (10.96.7.22) 56(84) bytes of data.
-From <a router outside the laptop> icmp_seq=1 Packet filtered
+From <a router outside the host> icmp_seq=1 Packet filtered
 
 --- 10.96.7.22 ping statistics ---
 2 packets transmitted, 0 received, +1 errors, 100% packet loss, time 999ms
@@ -447,7 +447,7 @@ $ kubectl -n kube-system get cm coredns -o jsonpath='{.data.Corefile}'
 Read it as a list of plugins, tried in order for each query:
 
 - `kubernetes cluster.local ...`: answer names under `cluster.local` (and reverse lookups) from the API. CoreDNS **watches** Services and EndpointSlices like any controller, so the answers are in memory. `ttl 30` is the TTL clients get.
-- `forward . /etc/resolv.conf`: everything else goes to the resolver of the node (here, Docker's, then the laptop's).
+- `forward . /etc/resolv.conf`: everything else goes to the resolver of the node (here, Docker's, then the host's).
 - `cache 30`: cache forwarded answers for up to 30 s, but not `cluster.local` (those are fresh from memory anyway).
 - `health` with `lameduck 5s`: when CoreDNS stops, it keeps answering for 5 s while it reports unhealthy. The same technique as `ORDERS_SHUTDOWN_DELAY`.
 - `loadbalance`: shuffle the order of A records in each answer.
@@ -597,7 +597,7 @@ tutor-ordersd.tutor-workloads -> [10.96.223.34] <nil> (20ms)
 
 ## Try it: `kubectl port-forward`
 
-To reach a Service from your laptop without a NodePort, use a port-forward. Use a port other than 8080 on the laptop:
+To reach a Service from your machine without a NodePort, use a port-forward. Use a port other than 8080 on your machine:
 
 ```console
 $ kubectl -n tutor-services port-forward svc/tutor-ordersd 18080:80 &

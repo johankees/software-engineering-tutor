@@ -11,7 +11,7 @@ Four questions that a team without a release process can't answer:
 
 A **version** is a short name for one exact state of the code. A **release** is the act of giving that state a version, and telling people what is in it. Both can be done by hand. Done by hand, they are slow, they are skipped when people are busy, and the numbers drift.
 
-This page shows how to make releases a side effect of normal work. You write commit messages in a fixed format (**Conventional Commits**). A tool (**release-please**) reads those messages, picks the next version (**Semantic Versioning**), writes the changelog, and creates the tag. Everything happens on `main`, which makes it a natural fit for [trunk-based development](trunk-based-development.md). This site uses exactly this setup, and the last section shows its files.
+This page shows how to make releases a side effect of normal work. You write commit messages in a fixed format (**Conventional Commits**). A tool (**release-please**) reads those messages, picks the next version (**Semantic Versioning**), writes the changelog, and creates the tag. Everything happens on `main`, which makes it a natural fit for [trunk-based development](trunk-based-development.md). This site works exactly like this, and the last section shows its files.
 
 ## The idea: a version is a promise
 
@@ -225,7 +225,7 @@ The one-time setup needs a repository admin:
 3. Set the repository variables `RELEASE_APP_CLIENT_ID` (the app's client ID), `RELEASE_APP_ID` (its numeric app ID, for the tag ruleset) and `RELEASE_BOT_LOGIN` (`<app-slug>[bot]`, so that the `Commit signatures` job accepts the app's GitHub-signed commits, as it does for Dependabot's).
 4. Run `make github-apply`. It creates the `release` environment for `main` only, allows `googleapis/release-please-action`, adds the app to the tag ruleset's bypass list, and requires the `PR title` check.
 
-<!-- TODO(real-output): after the first merge with this setup, capture the release PR (gh pr view release-please--branches--main --json title,files), its checks (gh pr checks), and `gh release view v1.0.0`. Needs the GitHub App and a push to main: not reproducible in this session. -->
+<!-- TODO(real-output): after the first merge with this configuration, capture the release PR (gh pr view release-please--branches--main --json title,files), its checks (gh pr checks), and `gh release view v1.0.0`. Needs the GitHub App and a push to main: not reproducible in this session. -->
 
 ## Try it: compute the next version yourself
 

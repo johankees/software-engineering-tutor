@@ -153,7 +153,7 @@ The enterprise settings are explained in [Proxies and private code](../go/module
 | `GOSUMDB=off`, `GOINSECURE`        | Turn off checks                                                        | Almost never correct. `GOINSECURE` allows plain HTTP; it is not a fix for TLS |
 | `GOFLAGS=-mod=readonly`            | The default for builds already                                         | Make it explicit if someone set `-mod=mod` somewhere                          |
 
-On this machine the defaults are in place:
+With no Go settings changed, the defaults are in place:
 
 ```console
 $ go env GOPROXY GOSUMDB GONOSUMDB GOPRIVATE GOFLAGS
@@ -452,7 +452,7 @@ On GitHub, `actions/attest-build-provenance` writes it, and `gh attestation veri
 gh attestation verify oci://ghcr.io/acme/ordersd@sha256:... --repo acme/orders
 ```
 
-<!-- TODO(real-output): no image of ours with build provenance exists to verify. The distroless image has only an SPDX attestation, and `cosign verify-attestation --type https://spdx.dev/Document` with the distroless identity returned "none of the attestations matched the predicate type ... found:" on this machine; not investigated further. -->
+<!-- TODO(real-output): no image of ours with build provenance exists to verify. The distroless image has only an SPDX attestation, and `cosign verify-attestation --type https://spdx.dev/Document` with the distroless identity returned "none of the attestations matched the predicate type ... found:" in this run; not investigated further. -->
 
 ### SLSA levels
 

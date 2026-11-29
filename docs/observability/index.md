@@ -35,7 +35,7 @@ flowchart LR
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4; the backends ran in containers (Prometheus 3.16.0, Jaeger 2.23.0, OpenTelemetry Collector contrib 0.166.0, Pyroscope 2.4.3), with OpenTelemetry Go v1.47.0, `otelhttp` v0.72.0, `otelslog` v0.21.0 and `client_golang` v1.25.0.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4; the backends ran in containers (Prometheus 3.16.0, Jaeger 2.23.0, OpenTelemetry Collector contrib 0.166.0, Pyroscope 2.4.3), with OpenTelemetry Go v1.47.0, `otelhttp` v0.72.0, `otelslog` v0.21.0 and `client_golang` v1.25.0.
 
 | #   | Page                                          | You will learn                                                                       |
 | --- | --------------------------------------------- | ------------------------------------------------------------------------------------ |

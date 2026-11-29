@@ -342,11 +342,11 @@ Cold: 0.84 s. Warm: 0.08–0.12 s. **Ten times faster**, and the code did not ch
 
 That explains the "first request after deploy is slow" problem. A new pod starts with a cold cache for its binary, its config, its templates and (worse) its database files. Postgres, Elasticsearch and Kafka all rely on the page cache, which is why you should leave them free RAM rather than give it all to their heap.
 
-!!! note "This machine is WSL2"
+!!! note "In a VM, the disk is a file"
 
-    The Linux disk here is a virtual disk file on Windows, and Windows has its own cache below it.
-    So "cold" here means "not in the Linux page cache", and 0.84 s for 1 GiB is faster than a
-    truly cold cloud disk. On a network disk (EBS, Persistent Disk), the gap is often 50× or more.
+    This is what you see when Linux runs in a VM such as WSL2. There the Linux disk is a virtual
+    disk file on the host, and the host has its own cache below it. VMs on macOS work the same way. So "cold" here means
+    "not in the Linux page cache", and 0.84 s for 1 GiB is faster than a truly cold cloud disk. On a network disk (EBS, Persistent Disk), the gap is often 50× or more.
     To drop **all** caches on a test machine: `sync; echo 3 | sudo tee /proc/sys/vm/drop_caches`.
 
 ### When does writeback happen?
@@ -596,7 +596,7 @@ Options to recognise: `ro`; `noexec` (no programs run from here; `/proc` and `/s
     **owner** of the file, not as the user who started it. `passwd` is setuid root, so any user can
     change their own password. Because it is so powerful, `nosuid` and `NoNewPrivileges=` turn it off.
 
-`findmnt` prints the same table as a tree, and is easier to read:
+`findmnt` prints the same table as a tree, and is easier to read. This is what WSL2 shows: the `wsl` and `wslg` mounts belong to WSL2, and native Linux does not have them.
 
 ```console
 $ findmnt -o TARGET,SOURCE,FSTYPE,PROPAGATION | head -8
@@ -715,7 +715,7 @@ One byte cost 0.45 s and 513 MB of new disk, because the first write copied the 
     `mount --bind /data /mnt/x`. Both paths show the same files, and nothing is copied. Docker's
     `-v /host/path:/path` and Kubernetes `hostPath` volumes are bind mounts.
 
-Real containers work the same way. Here is the root mount inside a Docker container on this machine (the long snapshot directory is shortened to `$S` with `sed`):
+Real containers work the same way. Here is the root mount inside a Docker container (the long snapshot directory is shortened to `$S` with `sed`):
 
 ```console
 $ docker run -d --name ovdemo golang:1.27 sleep 30 >/dev/null
@@ -727,7 +727,7 @@ upperdir=$S/75/fs
 workdir=$S/75/work
 ```
 
-Eight read-only layers from the `golang` image, plus one upper layer for this container. Even WSL itself uses overlayfs: look back at `/usr/lib/modules/...` in the `findmnt` output above.
+Eight read-only layers from the `golang` image, plus one upper layer for this container. WSL2 itself also uses overlayfs: look back at `/usr/lib/modules/...` in the `findmnt` output above.
 
 ## Under the hood: `/proc` and `/sys`, the kernel as files
 
@@ -794,7 +794,7 @@ $ cat /sys/class/net/eth0/mtu
 1500
 ```
 
-The disk `sdc` uses no I/O scheduler (`[none]`), claims to be rotational (a virtual disk often does), and has 2147483648 sectors of 512 bytes: 1 TiB. Tools like `lsblk`, `ip link` and `udev` mostly read and format what is in `/sys`. And `/sys/fs/cgroup` is where cgroups live; on this WSL2 machine it's a hybrid of v1 controllers and a `cgroup2` mount at `/sys/fs/cgroup/unified`. See [Namespaces and cgroups](namespaces-and-cgroups.md).
+The disk `sdc` uses no I/O scheduler (`[none]`), claims to be rotational (a virtual disk often does), and has 2147483648 sectors of 512 bytes: 1 TiB. Tools like `lsblk`, `ip link` and `udev` mostly read and format what is in `/sys`. And `/sys/fs/cgroup` is where cgroups live; under WSL2 it's a hybrid of v1 controllers and a `cgroup2` mount at `/sys/fs/cgroup/unified`, and on a current distribution it is one `cgroup2` mount. See [Namespaces and cgroups](namespaces-and-cgroups.md).
 
 ## Try it
 

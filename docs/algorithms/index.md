@@ -25,7 +25,7 @@ This chapter is about **reasoning**: how cost grows with input size, which struc
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) on an AMD Ryzen 7 5800H with Go 1.27.4; benchmarks are plain `go test -bench -benchmem` output, so your numbers will differ.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) on an AMD Ryzen 7 5800H with Go 1.27.4; benchmarks are plain `go test -bench -benchmem` output, so your numbers will differ.
 
 | #   | Page                                                    | You will learn                                                                     |
 | --- | ------------------------------------------------------- | ---------------------------------------------------------------------------------- |

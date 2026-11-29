@@ -34,7 +34,7 @@ flowchart TB
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Go 1.27.4 and Docker 29.1, plus buf 1.75.0, protoc 36.2 (libprotoc) and golangci-lint 2.15.0.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) with Go 1.27.4 and Docker 29.1, plus buf 1.75.0, protoc 36.2 (libprotoc) and golangci-lint 2.15.0.
 
 | #   | Page                                                 | You will learn                                                                  |
 | --- | ---------------------------------------------------- | ------------------------------------------------------------------------------- |

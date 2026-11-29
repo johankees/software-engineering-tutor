@@ -51,7 +51,7 @@ go: downloading golang.org/x/crypto v0.59.0
 go: added golang.org/x/crypto v0.59.0
 ```
 
-Each demo is a `main` package in its own directory (`hash/`, `lenext/`, ...), run with `go run ./<dir>`. Timings come from an AMD Ryzen 7 5800H laptop (16 threads) under WSL2; yours will differ, but the ratios hold.
+Each demo is a `main` package in its own directory (`hash/`, `lenext/`, ...), run with `go run ./<dir>`. Timings come from an AMD Ryzen 7 5800H (16 threads) on Linux; yours will differ, but the ratios hold.
 
 ## Under the hood: hashes
 
@@ -524,7 +524,7 @@ wrong password: crypto/bcrypt: hashedPassword is not the hash of the given passw
 73-byte password: bcrypt: password length exceeds 72 bytes
 ```
 
-Do the maths for an attacker with only this laptop: 94 ns per SHA-256 is about 10 million guesses per second per core, 170 million with all 16 threads, and a GPU does far more. bcrypt at cost 12 gives the same machine about 80 guesses per second, on all 16 threads. That's a factor of two million.
+Do the maths for an attacker with only that CPU: 94 ns per SHA-256 is about 10 million guesses per second per core, 170 million with all 16 threads, and a GPU does far more. bcrypt at cost 12 gives the same machine about 80 guesses per second, on all 16 threads. That's a factor of two million.
 
 | Function     | In Go                        | Strengths                                           | Watch out for                                   |
 | ------------ | ---------------------------- | --------------------------------------------------- | ----------------------------------------------- |
@@ -655,7 +655,7 @@ Every broken demo on this page used a correct algorithm from Go's standard libra
 - **AEAD** (AES-GCM, XChaCha20-Poly1305): encrypt and authenticate, with associated data for context. **Never reuse a nonce**: one repeat leaked the XOR of two plaintexts.
 - **Signatures**: Ed25519 by default (32-byte keys, 64-byte signatures, fast). RSA only when forced. **Key exchange** happens inside TLS.
 - **HKDF** turns one random secret into many labelled keys. Not for passwords.
-- **Passwords**: argon2id or bcrypt, tuned to tens or hundreds of milliseconds. On this laptop bcrypt-12 is two million times slower than SHA-256, and that's the point.
+- **Passwords**: argon2id or bcrypt, tuned to tens or hundreds of milliseconds. On a laptop CPU, bcrypt-12 is about two million times slower than SHA-256, and that's the point.
 - **`crypto/rand`** for every secret; `rand.Text` for tokens.
 - **Post-quantum**: Go 1.24+ uses hybrid `X25519MLKEM768` in TLS by default. Don't override `CurvePreferences`. `crypto/mlkem` and `crypto/mldsa` are in the standard library.
 - **Don't build your own**: use the highest-level tool, hard-code algorithms, label everything, and get a review.

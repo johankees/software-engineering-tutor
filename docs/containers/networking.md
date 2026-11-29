@@ -176,7 +176,7 @@ Two things make this work:
 
 <!-- TODO(real-output): `sudo iptables -t nat -S` and `sudo iptables -S DOCKER-FORWARD` (or `sudo nft list ruleset`) on the host. Needs real root; the session has none. Paste the MASQUERADE, DOCKER and DNAT lines here. -->
 
-This machine uses the iptables backend (`docker info` says `Firewall Backend: iptables`), and `iptables` here is `iptables v1.8.10 (nf_tables)`: the old command, writing rules into the new nftables engine. Listing them needs root:
+In this run Docker used the iptables backend (`docker info` says `Firewall Backend: iptables`), and `iptables` was `iptables v1.8.10 (nf_tables)`: the old command, writing rules into the new nftables engine. Listing them needs root:
 
 ```console
 $ iptables -t nat -S
@@ -263,22 +263,23 @@ exit=7
 
 Exit 7 is curl's "failed to connect".
 
-!!! note "WSL2 on this machine"
+!!! note "When the engine runs in a VM"
 
-    Docker Engine runs **inside** the WSL2 distribution here (`dockerd` and `containerd` are
-    normal processes in it), not Docker Desktop. WSL2 is set to `networkingMode=mirrored`, so
-    Linux and Windows share `localhost` and the LAN address (see
-    [Networking: debugging](../networking/debugging.md)). A published port is reachable from
-    Windows too:
+    On native Linux, the bridge, veths and NAT rules on this page live on your own host.
+    In a VM they live in the VM. The output on this page is what you see with Docker Engine
+    installed **inside** a WSL2 distribution (`dockerd` and `containerd` are normal processes
+    in it). With WSL2 set to `networkingMode=mirrored`, Linux and Windows share `localhost`
+    and the LAN address (see [Networking: debugging](../networking/debugging.md)), so a
+    published port is reachable from Windows too:
 
     ```console
     $ /mnt/c/Windows/System32/curl.exe -s -m 3 http://localhost:8081/healthz
     {"status":"ok"}
     ```
 
-    With Docker Desktop, the engine runs in its own small VM instead, and Docker Desktop
-    forwards ports from Windows into it. The bridge and veths on this page then live in
-    that VM, not in your distribution.
+    With Docker Desktop (on Windows or macOS), Colima or OrbStack, the engine runs in its own
+    small VM, and the tool forwards published ports from the host into it. The bridge and
+    veths on this page then live in that VM.
 
 ## Under the hood: user-defined networks and DNS
 
@@ -291,7 +292,7 @@ exit=2
 nameserver 10.255.255.254
 ```
 
-No answer, and the container simply got the host's resolver (`10.255.255.254` is the WSL DNS proxy from [DNS](../networking/dns.md)). Create your own network instead:
+No answer, and the container simply got the host's resolver (`10.255.255.254` is the DNS proxy that WSL2 sets up, see [DNS](../networking/dns.md); on native Linux you see your host's resolver; with systemd-resolved, its upstream servers). Create your own network instead:
 
 ```console
 $ docker network create tutor-net

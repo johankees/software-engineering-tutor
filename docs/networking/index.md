@@ -60,4 +60,12 @@ Each page builds on the one before it.
 
 ## How each page works
 
-The same shape as the [Fundamentals](../fundamentals/index.md): **Why care?**, **The idea**, **Under the hood**, **Try it**, **Traps** and **Check yourself**. All output comes from real runs on WSL2 (Ubuntu 24.04, kernel 5.15, Go 1.27.4, curl 8.23, OpenSSL 4.1). We capture real traffic between `orderctl` and `ordersd` from the [Go chapter](../go/index.md), so every packet on these pages is one you can make yourself.
+The same shape as the [Fundamentals](../fundamentals/index.md): **Why care?**, **The idea**, **Under the hood**, **Try it**, **Traps** and **Check yourself**. All output comes from real runs on Linux (Ubuntu 24.04, kernel 5.15, Go 1.27.4, curl 8.23, OpenSSL 4.1). Some of it is what you see when Linux runs in a VM such as WSL2; the pages say where, and what native Linux shows. We capture real traffic between `orderctl` and `ordersd` from the [Go chapter](../go/index.md), so every packet on these pages is one you can make yourself.
+
+## You need a Linux kernel (for some of it)
+
+The protocols are the same everywhere, but many tools on these pages are Linux tools: `ip`, `ss`, `sysctl net.*`, network namespaces (`unshare -Urn`) and packet sockets.
+
+- **Linux**: everything works as shown.
+- **Windows**: use WSL2. Its networking differs from native Linux in a few places (DNS proxy, mirrored mode, port range); [Debugging the network](debugging.md#wsl2) lists them.
+- **macOS**: most Go programs (not the ones that use Linux system calls), `curl`, `openssl`, `dig`, `nc` and `tcpdump` work directly. For `ip`, `ss`, namespaces and the packet-socket labs, use a Linux VM (Lima, Colima, OrbStack or UTM). [Debugging the network](debugging.md#macos) lists the macOS commands for each step.

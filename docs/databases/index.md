@@ -34,7 +34,7 @@ flowchart TB
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Docker 29.1, PostgreSQL 18.7 in the official `postgres:18` image, and Go 1.27.4 with `pgx` v5.13.0.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) with Docker 29.1, PostgreSQL 18.7 in the official `postgres:18` image, and Go 1.27.4 with `pgx` v5.13.0.
 
 | #   | Page                                          | You will learn                                                                           |
 | --- | --------------------------------------------- | ---------------------------------------------------------------------------------------- |

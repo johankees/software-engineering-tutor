@@ -241,7 +241,7 @@ You know benchmarks from [Performance](../go/performance.md#step-1-a-benchmark):
 - **Vary `n`**. One size tells you a speed. Three sizes, each 10 or 100 times bigger, tell you the **growth**. Use `b.Run` with the size in the name.
 - **Look at `-benchmem`**. Time per op and allocations per op often tell different stories.
 
-All numbers below are from one laptop (AMD Ryzen 7 5800H, 16 threads, Go 1.27, WSL2). Your numbers will be different, and they vary from run to run. Run with `-count` and look at the spread; the [benchstat](../go/performance.md#comparing-properly-benchstat) tool does this properly.
+All numbers below are from one machine (AMD Ryzen 7 5800H, 16 threads, Linux, Go 1.27). Your numbers will be different, and they vary from run to run. Run with `-count` and look at the spread; the [benchstat](../go/performance.md#comparing-properly-benchstat) tool does this properly.
 
 ### O(n) vs O(log n) vs O(1): looking up an order
 

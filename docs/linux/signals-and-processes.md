@@ -237,7 +237,7 @@ Name:	Relay(589)
 PPid:	587
 ```
 
-The new parent is not PID 1 but process 588, part of WSL's `/init`. It has marked itself a **child subreaper** with `prctl(PR_SET_CHILD_SUBREAPER)`. The rule: an orphan goes to the nearest ancestor that is a subreaper; if there is none, to PID 1 of its PID namespace. `systemd --user`, container shims (`containerd-shim`) and `tini -s` use the same mechanism, so they can wait for everything started below them.
+The new parent is not PID 1 but process 588, part of WSL2's `/init`: this is what you see under WSL2. On a native Linux desktop the new parent is often `systemd --user`; in an SSH session it is often PID 1. Process 588 has marked itself a **child subreaper** with `prctl(PR_SET_CHILD_SUBREAPER)`. The rule: an orphan goes to the nearest ancestor that is a subreaper; if there is none, to PID 1 of its PID namespace. `systemd --user`, container shims (`containerd-shim`) and `tini -s` use the same mechanism, so they can wait for everything started below them.
 
 You can be a subreaper in Go, with one raw system call:
 
@@ -606,7 +606,7 @@ $ kill -KILL 210916
 bash: line 7: 210914 Killed                     unshare -Urpf --mount-proc sleep 300
 ```
 
-`NSpid: 210916 1`: the same process is 210916 on the host and 1 inside. `SIGTERM` from the host is ignored. `SIGKILL` from inside the namespace (`nsenter` joins it) is ignored. `SIGKILL` from the host kills it. The rule exists to protect `init`: if PID 1 dies, the kernel kills the whole namespace (on a real machine, it panics).
+`NSpid: 210916 1`: the same process is 210916 on the host and 1 inside. `SIGTERM` from the host is ignored. `SIGKILL` from inside the namespace (`nsenter` joins it) is ignored. `SIGKILL` from the host kills it. The rule exists to protect `init`: if PID 1 dies, the kernel kills the whole namespace (if PID 1 of the whole system dies, the kernel panics).
 
 What about Go? The runtime installs handlers, so signals do reach a Go PID 1. If you did not `signal.Notify` for `SIGTERM`, the runtime tries to die by the signal, finds that PID 1 can't, and falls back. From `runtime/signal_unix.go`: _"If we are still somehow running, this probably means we're PID 1 immune to signals with default-terminate. Use a shell convention of exit(128+sig)"_. So a plain Go program as PID 1 still stops on `SIGTERM`, with exit code 143, but **not gracefully**. Handle the signal.
 
@@ -710,7 +710,7 @@ So, for entrypoints:
 
 1. Prefer the **exec form**: `ENTRYPOINT ["/ordersd"]`. No shell at all. This is what the `ordersd` [Dockerfile](../go/services.md#containers) does.
 2. If you need a wrapper script, end it with **`exec "$@"`** or `exec /ordersd`, so the real program becomes PID 1.
-3. Don't trust the shell to `exec` the last command for you. On this machine `bash -c "sleep 300"` does, but `dash` (Ubuntu's `/bin/sh`) does not: with `dash -c "sleep 300"`, PID 1 stays `dash`.
+3. Don't trust the shell to `exec` the last command for you. Here `bash -c "sleep 300"` does, but `dash` (Ubuntu's `/bin/sh`) does not: with `dash -c "sleep 300"`, PID 1 stays `dash`.
 4. If the program starts children, or can't handle signals, add **tini**.
 
 ## Try it

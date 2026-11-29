@@ -76,7 +76,7 @@ Allocated resources:
 Events:
 ```
 
-- **Capacity** is the machine (here the whole laptop: 16 CPUs, 16 GB, because a `kind` node is a container on it).
+- **Capacity** is the machine (here the whole host: 16 CPUs, 16 GB, because a `kind` node is a container on it; on macOS, the size of the Docker VM).
 - **Allocatable** is capacity minus what the kubelet keeps for the system (`kube-reserved`, `system-reserved`, eviction threshold). On `kind` it's the same; on a real node expect a few hundred MiB and some CPU less.
 - **Allocated** is the sum of **requests** on the node. The scheduler uses this column, and only this column. Limits may add up to more than 100%: that's **overcommit**, and it is allowed.
 
@@ -112,7 +112,7 @@ tutor-burstable    Burstable    833e21f6-7beb-415c-8745-712e3bd66659
 tutor-guaranteed   Guaranteed   b7950d0e-5605-45fc-9ecc-305a9893e31c
 ```
 
-Now find them on the node. The kubelet uses the systemd cgroup driver, so each pod is a `.slice`, inside a slice per QoS class. This host is **cgroup v1** (see [Namespaces and cgroups](../linux/namespaces-and-cgroups.md#this-machine-hybrid-mode)), so CPU and memory live in separate trees:
+Now find them on the node. The kubelet uses the systemd cgroup driver, so each pod is a `.slice`, inside a slice per QoS class. On a hybrid host such as WSL2 the nodes use **cgroup v1** controllers (see [Namespaces and cgroups](../linux/namespaces-and-cgroups.md#hybrid-mode-as-in-wsl2)), so CPU and memory live in separate trees:
 
 ```console
 $ docker exec tutor-worker sh -c 'cd /sys/fs/cgroup/cpu/kubelet.slice/kubelet-kubepods.slice && ls -d */ ;
@@ -369,7 +369,7 @@ $ dmesg | grep -E 'invoked oom-killer|Killed process'
 
 `Memory cgroup out of memory`: the **cgroup** limit, not the node. `anon-rss:62032kB` plus `file-rss` reached the 64 MiB.
 
-But look at `Reason: Error`. On a normal node, it says **`Reason: OOMKilled`**. containerd learns about OOM kills from the cgroup's OOM events, and on this nested cgroup v1 setup (a `kind` node inside Docker on WSL2, cgroup v1 allowed only with `failCgroupV1: false`) it didn't get one. Its log for this container shows only the exit (shortened):
+But look at `Reason: Error`. On a normal node, it says **`Reason: OOMKilled`**. containerd learns about OOM kills from the cgroup's OOM events, and in this nested cgroup v1 setup (a `kind` node inside Docker on a hybrid host such as WSL2, cgroup v1 allowed only with `failCgroupV1: false`) it didn't get one. Its log for this container shows only the exit (shortened):
 
 ```text
 level=info msg="received container exit event container_id:\"919243fc3f5a...\" ... exit_status:137 ..."

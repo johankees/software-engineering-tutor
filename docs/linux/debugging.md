@@ -11,7 +11,7 @@ The pager alerts at 03:00: "Orders API is slow." You log in to the machine with 
 
 Without a method, it is easy to check things at random until something looks wrong. This page gives you a **method** instead, and the tools to follow it. At the end, you diagnose three real problems in `ordersd` with nothing but the tools that ship with Ubuntu.
 
-All output on this page is real. It comes from a WSL2 machine: kernel 5.15.167.4, Ubuntu 24.04, 16 CPUs, 16 GB RAM, Go 1.27.4. Where a tool is not installed here, the page shows the command and says so.
+All output on this page is real. It comes from Ubuntu 24.04 with kernel 5.15.167.4, 16 CPUs, 16 GB RAM and Go 1.27.4. A few lines are what Linux shows inside a VM such as WSL2, and the page says where. Where a tool was not installed for the runs, the page shows the command and says so.
 
 ## The idea: the USE method
 
@@ -43,7 +43,7 @@ flowchart LR
 
 Why it works: utilization alone is misleading. A disk at 60% can still have a long queue. A CPU at 100% is fine if nothing is waiting. **Saturation usually causes the problems users notice.** Errors are the cheapest thing to check, so check them early.
 
-Here is the checklist for one Linux box, with tools that exist on this machine:
+Here is the checklist for one Linux box, with tools that a stock Ubuntu has or can install:
 
 | Resource       | Utilization                            | Saturation                                    | Errors                                   |
 | -------------- | -------------------------------------- | --------------------------------------------- | ---------------------------------------- |
@@ -58,12 +58,12 @@ The last two rows are not hardware, but they are resources. File descriptors run
 
 ## The first 60 seconds
 
-Gregg's well-known checklist is ten commands you run in the first minute on a Linux machine with a problem. Here it is, adapted to what is installed on this machine:
+Gregg's well-known checklist is ten commands you run in the first minute on a Linux machine with a problem. Here it is, adapted to what was installed for the runs on this page:
 
-| Gregg's command     | What it tells you                       | Here                                    |
+| Gregg's command     | What it tells you                       | Installed                               |
 | ------------------- | --------------------------------------- | --------------------------------------- |
 | `uptime`            | Load average: rising or falling?        | yes                                     |
-| `dmesg \| tail`     | OOM kills, disk errors, dropped packets | yes (`dmesg_restrict` is 0 on this box) |
+| `dmesg \| tail`     | OOM kills, disk errors, dropped packets | yes (`dmesg_restrict` was 0)            |
 | `vmstat 1`          | CPU, run queue, memory, swap, I/O wait  | yes                                     |
 | `mpstat -P ALL 1`   | One hot CPU vs. all CPUs busy           | no (sysstat); use `top -1` instead      |
 | `pidstat 1`         | Which process uses CPU, per second      | no (sysstat); use `top -b -n1`          |
@@ -216,7 +216,7 @@ Since kernel 4.20, Linux can report **pressure stall information** (PSI): the sh
 
 Each file has lines like `some avg10=... avg60=... avg300=... total=...`. `some` is the percentage of time at least one task was stalled. `full` is the percentage of time **all** non-idle tasks were stalled at once, the "nothing gets done" number. With cgroup v2, every cgroup has its own `cpu.pressure`, `memory.pressure` and `io.pressure` files, and Kubernetes and systemd-oomd use them.
 
-On this machine:
+In this run:
 
 ```console
 $ ls /proc/pressure/
@@ -257,7 +257,7 @@ The `STAT` column is the process state, plus flags:
 | `Z`    | Zombie: exited, but the parent has not read the exit status yet                 |
 | `T`    | Stopped by a signal (`SIGSTOP`, Ctrl+Z) or by a debugger (`t`)                  |
 
-Flags after the letter: `s` session leader, `l` multi-threaded, `+` in the foreground process group, `N` low priority (positive nice value), `<` high priority. `ordersd` is `SNl`: sleeping, niced, multi-threaded. (Processes started from the background shell on this machine got nice 5. That detail comes back in `top`.)
+Flags after the letter: `s` session leader, `l` multi-threaded, `+` in the foreground process group, `N` low priority (positive nice value), `<` high priority. `ordersd` is `SNl`: sleeping, niced, multi-threaded. (Processes started from the background shell in these runs got nice 5. That detail comes back in `top`.)
 
 ??? term "Nice value"
 
@@ -286,7 +286,7 @@ $ ps -o pid,ppid,stat,wchan:16,comm --ppid $! -p $!
 
 The child `sleep 0.1` exited, but its parent became `sleep 20` through `exec`, and `sleep` never reaps children. A zombie uses no memory, only a PID. Thousands of them mean a buggy parent.
 
-`D` state did not show up on this box: there was no slow disk or NFS mount to block on. On a real server, `ps -eLo pid,tid,stat,wchan:32,comm | awk '$3 ~ /^D/'` lists threads in `D` and the kernel function they wait in. Many `D` threads plus a high load average plus idle CPUs is the typical pattern of a storage problem.
+`D` state did not show up in these runs: there was no slow disk or NFS mount to block on. On a real server, `ps -eLo pid,tid,stat,wchan:32,comm | awk '$3 ~ /^D/'` lists threads in `D` and the kernel function they wait in. Many `D` threads plus a high load average plus idle CPUs is the typical pattern of a storage problem.
 
 `WCHAN` ("wait channel") is the kernel function a sleeping thread is blocked in. `hrtimer_nanosleep` is a sleep. You will see `futex_wait_queue_me` (waiting on a futex, which Go uses to park idle threads), `ep_poll` (waiting in `epoll`) and `do_signal_stop` (stopped).
 
@@ -402,7 +402,7 @@ $ cat /proc/202837/stack
 cat: /proc/202837/stack: Permission denied
 ```
 
-`syscall` shows the system call number the thread is blocked in, its arguments, then the stack pointer and program counter. 202 is `futex` in the x86-64 system call table. `stack` would show the full **kernel** stack, but it needs root (`CAP_SYS_ADMIN`), and there is no root on this box. For a thread stuck in `D` state it is the single most useful file: it shows exactly which filesystem or driver function it waits in.
+`syscall` shows the system call number the thread is blocked in, its arguments, then the stack pointer and program counter. 202 is `futex` in the x86-64 system call table. `stack` would show the full **kernel** stack, but it needs root (`CAP_SYS_ADMIN`), and these runs had no root. For a thread stuck in `D` state it is the single most useful file: it shows exactly which filesystem or driver function it waits in.
 
 <!-- TODO(real-output): sudo cat /proc/<pid>/stack for a Go process (futex_wait_queue_me ... do_syscall_64), and for a thread in D state. -->
 
@@ -518,9 +518,9 @@ $ dmesg -T --level=err,warn | tail -5
 $ dmesg -T | grep -iE 'oom|killed process|hung_task|blocked for more'
 ```
 
-No OOM kills, no hung tasks. Only messages from WSL's file sharing. Three notes:
+No OOM kills, no hung tasks. The `FS-Cache` lines come from the 9p file system that WSL2 uses to share Windows drives; native Linux does not show them. Three notes:
 
-- Many distributions set `kernel.dmesg_restrict = 1`, and then `dmesg` needs root (`sudo dmesg`). On this machine it is 0, so it worked as a normal user. `journalctl -k` reads the same messages through journald ([systemd](systemd.md)), with permission set by journal groups.
+- Many distributions set `kernel.dmesg_restrict = 1`, and then `dmesg` needs root (`sudo dmesg`). In this run it was 0, so it worked as a normal user. `journalctl -k` reads the same messages through journald ([systemd](systemd.md)), with permission set by journal groups.
 - `-T` converts kernel timestamps to wall-clock time, but the conversion ignores time spent suspended, so it can drift on laptops and VMs. Use `journalctl -k` when the exact time matters.
 - An OOM kill looks like `Out of memory: Killed process 1234 (ordersd) ...` (or `Memory cgroup out of memory` for a container). If your service restarts "for no reason", grep for it first.
 
@@ -708,7 +708,7 @@ $ lsof -p $L | awk 'NR>1{print $5}' | sort | uniq -c | sort -nr
       1 CHR
 ```
 
-All sockets. `ss` shows the states (both ends of each connection are on this box, so each counts twice):
+All sockets. `ss` shows the states (both ends of each connection are on the same host, so each counts twice):
 
 ```console
 $ ss -tan '( sport = :8080 or dport = :8080 )' | awk 'NR>1{print $1}' | sort | uniq -c

@@ -660,7 +660,7 @@ What to notice:
 - **`Create` is one transaction**: the order and its items together. A test below proves that a failing item leaves no half order behind.
 - **`List` reads with two queries in one snapshot.** Without the `REPEATABLE READ` transaction, an order created between the two queries would show up without items.
 - **`uuid.UUID` from the standard library works as a parameter and a scan target** with pgx v5.13.0, as the tests show.
-- **The time zone.** The first version didn't have the `.UTC()` lines. The API then returned `"created_at":"2026-11-27T07:00:00+01:00"` for an order stored as `06:00:00+00`: the same moment, but pgx returns `timestamptz` in the process's local time zone (`time.Local`), and this laptop is at UTC+1. The memory store and the domain use UTC, so the store converts.
+- **The time zone.** The first version didn't have the `.UTC()` lines. The API then returned `"created_at":"2026-11-27T07:00:00+01:00"` for an order stored as `06:00:00+00`: the same moment, but pgx returns `timestamptz` in the process's local time zone (`time.Local`), and the machine that ran this was at UTC+1. The memory store and the domain use UTC, so the store converts.
 
 Wire it in `cmd/ordersd/main.go`, in place of `memory.New()`:
 

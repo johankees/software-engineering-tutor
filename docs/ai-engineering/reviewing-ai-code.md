@@ -3,7 +3,7 @@
 !!! info "Date and versions"
 
     Written and run on 2026-11-27 with Go 1.27.4 (linux/amd64), Git 2.56.1 and govulncheck
-    v1.10.0 (vulnerability database updated 2026-11-24), on WSL2 Ubuntu 24.04. Every
+    v1.10.0 (vulnerability database updated 2026-11-24), on Ubuntu 24.04. Every
     "agent" change on this page was made by hand in a scratch copy of `examples/orders`, to
     reproduce a failure pattern exactly. The outputs are real.
 

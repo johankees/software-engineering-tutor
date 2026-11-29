@@ -180,7 +180,7 @@ State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
 LISTEN 0      4096               *:8181            *:*    users:(("ordersd",pid=1280569,fd=5))
 ```
 
-The default in `internal/config` is `Addr: ":8080"`, so the same is true in production. Anyone who can reach the machine can reach the API. On this laptop that includes the LAN address:
+The default in `internal/config` is `Addr: ":8080"`, so the same is true in production. Anyone who can reach the machine can reach the API. On a laptop that includes the LAN address:
 
 ```console
 $ ip -4 -br addr | grep -v '^lo'

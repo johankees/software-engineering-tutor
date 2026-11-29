@@ -1,6 +1,6 @@
 # Building with LLMs in Go
 
-The examples on this page ran on 2026-11-27 on WSL2 (Ubuntu 24.04, kernel 5.15) with Go 1.27.4 and the official SDK `github.com/anthropics/anthropic-sdk-go/v2` v2.15.0. No real model was called. Every "model" answer below comes from a local `httptest` fake, so you can run all of it at no cost and with no API key.
+The examples on this page ran on 2026-11-27 on Linux (Ubuntu 24.04, kernel 5.15) with Go 1.27.4 and the official SDK `github.com/anthropics/anthropic-sdk-go/v2` v2.15.0. No real model was called. Every "model" answer below comes from a local `httptest` fake, so you can run all of it at no cost and with no API key.
 
 ## Why care?
 

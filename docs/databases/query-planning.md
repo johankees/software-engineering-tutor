@@ -643,7 +643,7 @@ tutor_planning=# EXPLAIN (ANALYZE, BUFFERS OFF) ... same query ...
 
 **Nested loop**: for each row of the outer input, look up matches in the inner input (`loops=10000`), ideally with an index. The fastest choice when the outer side is small (the 20 orders of step 3), and very slow when the planner **thinks** it is small and it is not (next section). It is also the only algorithm for conditions like `<` or `LIKE` without an index. (With `enable_memoize` on, the planner can put a **`Memoize`** cache between the loop and the inner side, so repeated keys skip the lookup.)
 
-Look at the actual numbers: the planner chose the hash join (cost 27230), and on this machine the other two were **not slower** (344 and 323 ms against 364 ms). Everything was in memory, so the "random" index reads cost nothing like 4× a sequential read. The costs are estimates on a model of a generic machine. When the planner's choice is within a few percent, it doesn't matter. What you look for is the plan that is **10×** off. And that almost always comes from a wrong row count.
+Look at the actual numbers: the planner chose the hash join (cost 27230), and in this run the other two were **not slower** (344 and 323 ms against 364 ms). Everything was in memory, so the "random" index reads cost nothing like 4× a sequential read. The costs are estimates on a model of a generic machine. When the planner's choice is within a few percent, it doesn't matter. What you look for is the plan that is **10×** off. And that almost always comes from a wrong row count.
 
 ## Row estimates gone wrong
 

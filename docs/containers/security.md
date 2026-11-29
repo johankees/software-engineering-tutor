@@ -86,14 +86,15 @@ UIDs are just numbers. The kernel does not care about names in the image's `/etc
     Anyone who can talk to `/var/run/docker.sock` can run
     `docker run -v /:/host --privileged ...` and take full control of the machine. `dockerd` runs as root and
     does what it is asked. Treat membership of the `docker` group like `sudo` without a
-    password. On this machine, the user is in that group, and that's how every example on
-    this page runs without `sudo`.
+    password. For this page, the user was in that group, and that's how every example
+    runs without `sudo`. Docker Desktop on macOS is different: the daemon runs as root
+    inside its VM, and the socket is open to your macOS user.
 
 ### The real fix: user namespaces
 
 Two ways to make container root harmless, both covered in [Runtimes](runtimes.md):
 
-- **`userns-remap`** in `dockerd`: every container gets a user namespace, and UID 0 inside maps to a high, unused range from `/etc/subuid` (for example 100000+). Not enabled here; the map above proves it.
+- **`userns-remap`** in `dockerd`: every container gets a user namespace, and UID 0 inside maps to a high, unused range from `/etc/subuid` (for example 100000+). Not enabled in this run; the map above proves it.
 - **Rootless** Docker or Podman: the whole engine runs as your user, inside a user namespace. Root in the container is you on the host.
 
 Kubernetes has the same idea as `hostUsers: false` in the pod spec. Until you have one of these, the next layers matter even more.
@@ -208,7 +209,7 @@ $ docker run --rm --privileged alpine:3.22 sh -c "ls /dev | wc -l; ls /dev | gre
 sda sdb sdc
 ```
 
-All 41 capabilities this kernel knows, and all host devices, including the disks (`sda`, `sdb`, `sdc` are the WSL2 virtual disks). With `CAP_SYS_ADMIN` and the disk, mounting the host's filesystem is one command. `--privileged` also turns off seccomp and the masked `/proc` paths. It is not "a bit more access". It is **no container** for security purposes. If something "only works with `--privileged`", find the one capability or device it needs (`--cap-add`, `--device`).
+All 41 capabilities this kernel knows, and all host devices, including the disks (`sda`, `sdb`, `sdc` here are the virtual disks of WSL2; on your machine you see your own disks, such as `nvme0n1`). With `CAP_SYS_ADMIN` and the disk, mounting the host's filesystem is one command. `--privileged` also turns off seccomp and the masked `/proc` paths. It is not "a bit more access". It is **no container** for security purposes. If something "only works with `--privileged`", find the one capability or device it needs (`--cap-add`, `--device`).
 
 ## Under the hood: seccomp, the syscall filter
 
@@ -232,7 +233,7 @@ $ grep -E '^Seccomp' /proc/1/status /proc/self/status
 /proc/self/status:Seccomp_filters:	1
 ```
 
-On this WSL2 machine **every** process, even `systemd` as PID 1, already has one filter. It must be installed before systemd starts, so most likely by WSL's own init. Filters stack and can never be removed, so containers inherit that one and Docker adds its own on top:
+This is what you see under WSL2: **every** process, even `systemd` as PID 1, already has one filter. It must be installed before systemd starts, so most likely by WSL's own init. On native Linux, PID 1 and your shell usually show `Seccomp: 0`, and a container shows one filter. Filters stack and can never be removed, so containers inherit that one and Docker adds its own on top:
 
 ```console
 $ docker run --rm alpine:3.22 grep -E "^Seccomp" /proc/self/status
@@ -299,7 +300,7 @@ Root, all default capabilities, and `mkdir` says "Permission denied". Real profi
 !!! note "AppArmor and SELinux"
 
     On Ubuntu and RHEL hosts, Docker also applies an AppArmor or SELinux profile: a third
-    guard, based on file paths and labels. Not on this machine:
+    guard, based on file paths and labels. Not in this run:
     `docker info --format '{{json .SecurityOptions}}'` prints `["name=seccomp,profile=builtin"]`.
 
 ## Under the hood: no new privileges
@@ -457,7 +458,7 @@ The **purl** (package URL) is the key: `pkg:golang/stdlib@1.27.4` is the same st
 
 ### Scanning: match the list against known bugs
 
-A scanner such as **Trivy** or **Grype** does two steps: build an SBOM like the one above (or read yours), then look up every purl and version in vulnerability databases (the Debian security tracker, the Go vulnerability database, GitHub advisories, NVD). Neither is installed on this machine, so no output here; the idea is the same for both: `grype sbom:ordersd.spdx.json` or `trivy sbom ordersd.cdx.json`.
+A scanner such as **Trivy** or **Grype** does two steps: build an SBOM like the one above (or read yours), then look up every purl and version in vulnerability databases (the Debian security tracker, the Go vulnerability database, GitHub advisories, NVD). Neither was installed for this page, so no output here; the idea is the same for both: `grype sbom:ordersd.spdx.json` or `trivy sbom ordersd.cdx.json`.
 
 !!! tip "New tool: `grype`"
 
@@ -517,6 +518,8 @@ Public key written to cosign.pub
 $ unshare -Urn cosign sign-blob --key cosign.key --bundle ordersd.spdx.json.bundle -y ordersd.spdx.json
 Error: error getting signing config from TUF: error getting signing config from TUF: failed to load metadata: tuf refresh failed: Get "https://tuf-repo-cdn.sigstore.dev/17.root.json": dial tcp: lookup tuf-repo-cdn.sigstore.dev on 10.255.255.254:53: dial udp 10.255.255.254:53: connect: network is unreachable
 ```
+
+(`10.255.255.254` is the resolver that WSL2 sets up, see [DNS](../networking/dns.md). Elsewhere you see your own resolver's address.)
 
 Cosign 3 first downloads a **signing config** (which CA, which transparency log, which timestamp server to use) through TUF, a secure update protocol. With network access, it would then upload the signature to Rekor, a **public** log, forever. For a private key and a private file, give it a local signing config that names no services:
 

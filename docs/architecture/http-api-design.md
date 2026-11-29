@@ -415,7 +415,7 @@ components:
           { type: string, description: Absent on the last page. Opaque. }
 ```
 
-<!-- TODO(real-output): no OpenAPI linter is installed on this machine; validate the sketch with an OpenAPI linter (for example Redocly CLI or Spectral) and show its real output. -->
+<!-- TODO(real-output): no OpenAPI linter was installed when this page was written; validate the sketch with an OpenAPI linter (for example Redocly CLI or Spectral) and show its real output. -->
 
 Note how the domain rules from `internal/order` (at most 100 items, quantity 1 to 1000, price not negative) appear again as schema limits. That is useful for clients and gateways, and it is also duplication: when the rule changes in Go, the file must change too. A contract test that sends the examples from the file to the real handler keeps the two in line ([Evolving APIs](evolving-apis.md)).
 

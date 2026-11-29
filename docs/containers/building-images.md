@@ -83,7 +83,7 @@ Only `FROM`, `COPY`, `ADD` and `RUN` make filesystem layers. `WORKDIR`, `ARG`, `
 
 The modern builder, **BuildKit**, turns the `Dockerfile` into a graph of steps. Stages that don't depend on each other run in parallel, and stages the final image does not need are skipped. It also adds the `RUN --mount=...` features used later on this page.
 
-On this machine the `buildx` plugin is not installed, so plain `docker build` falls back to the old builder:
+Without the `buildx` plugin, plain `docker build` falls back to the old builder. The Docker install used for this page had no plugin:
 
 ```console
 $ docker build -q -t tutor-b-legacy-test .
@@ -94,7 +94,7 @@ DEPRECATED: The legacy builder is deprecated and will be removed in a future rel
 sha256:782a32a4af4ceafb1a4072ee813cd92d06c07659e81426421794c208f95e0c56
 ```
 
-`buildx` is installed as a standalone binary instead (`docker-buildx`). It is the same program as `docker buildx`, so every command below says `docker buildx build`; on this machine it was typed as `docker-buildx build`.
+`buildx` is installed as a standalone binary instead (`docker-buildx`). It is the same program as `docker buildx`, so every command below says `docker buildx build`; for these runs it was typed as `docker-buildx build`. Docker Desktop includes the plugin, and Docker's Linux packages ship it as `docker-buildx-plugin`.
 
 ```console
 $ docker buildx ls
@@ -115,7 +115,7 @@ RUN go mod download
 # ... the same build line and final stage
 ```
 
-The test: build once with `--no-cache` (cold), add a comment to one `.go` file, and build again. Times are wall-clock, measured on this laptop, with the base images already pulled.
+The test: build once with `--no-cache` (cold), add a comment to one `.go` file, and build again. Times are wall-clock, from one developer machine, with the base images already pulled.
 
 | Module                                                 | Dockerfile                | Cold build | Rebuild after a code change |
 | ------------------------------------------------------ | ------------------------- | ---------- | --------------------------- |
@@ -144,7 +144,7 @@ $ docker buildx build --progress=plain --load -t tutor-good .
 
 Three lessons from these numbers:
 
-1. **Layer order saves the download, and only the download.** Here `go mod download` took 1.1 s (and 2.1 s with the extra modules), because the Go module proxy is fast from this laptop. In CI with a cold runner, a private proxy, or hundreds of modules, the same step is often a minute. The good order makes it free.
+1. **Layer order saves the download, and only the download.** Here `go mod download` took 1.1 s (and 2.1 s with the extra modules), because the Go module proxy was fast from that machine. In CI with a cold runner, a private proxy, or hundreds of modules, the same step is often a minute. The good order makes it free.
 2. **The real cost is compiling.** `go build` inside a fresh layer starts with an empty Go build cache and compiles the standard library and every dependency again: 6.8 s here, 14 s with the extra modules. Layer order cannot help with that. A **cache mount** can (next section).
 3. **`COPY --from=build` was `CACHED`.** A comment does not change the compiled binary, so the copied file had the same checksum, and the final layer was reused. BuildKit keys `COPY` by content, not by "did the step before run again".
 
@@ -410,7 +410,7 @@ For Go, mount a `.netrc` (or set `GOPRIVATE` and a `GOAUTH` command) in the `go 
 
 Your laptop may be ARM, production x86, or the reverse. `--platform linux/amd64,linux/arm64` builds one image per platform and an **index** that points to both (see [Images and layers](images-and-layers.md)).
 
-The naive way runs every `RUN` step **on** the target platform. This machine has no QEMU emulator registered in `binfmt_misc`, so it fails at the first `RUN`:
+The naive way runs every `RUN` step **on** the target platform. Without a QEMU emulator registered in `binfmt_misc`, it fails at the first `RUN`. (Docker Desktop registers one for you, so there the naive build works, only slowly.) The host for this run had none:
 
 ```console
 $ docker buildx build --platform linux/amd64,linux/arm64 -t tutor-b-multi:naive --load .
@@ -500,7 +500,7 @@ Same image, same bytes. `SOURCE_DATE_EPOCH` **alone** is not enough: two builds 
 
 Two limits:
 
-- On this machine, `rewrite-timestamp=true` with `--load` failed: `exporter option "rewrite-timestamp" conflicts with "unpack"`. The containerd image store unpacks images as it stores them. Export to an OCI tarball instead, or push straight to a registry (`--output type=image,push=true,rewrite-timestamp=true`, not tested here: no registry in this run).
+- In these runs, `rewrite-timestamp=true` with `--load` failed: `exporter option "rewrite-timestamp" conflicts with "unpack"`. The containerd image store unpacks images as it stores them. Export to an OCI tarball instead, or push straight to a registry (`--output type=image,push=true,rewrite-timestamp=true`, not tested here: no registry in this run).
 - Reproducible also means **pinned inputs**. `FROM golang:1.27` today and next week may be different images. Pin by digest (`crane digest golang:1.27`), and let a bot like Renovate or Dependabot bump the digest in a pull request.
 
 ## SBOM: the list of packages in the image

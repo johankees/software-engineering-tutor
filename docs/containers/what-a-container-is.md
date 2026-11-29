@@ -73,7 +73,7 @@ $ curl -sS localhost:18080/healthz
 {"status":"ok"}
 ```
 
-(This machine's Docker has no `buildx` plugin, so `docker build` uses the old builder. The image is the same kind of image; [Building images](building-images.md) covers BuildKit.)
+(The Docker install used here had no `buildx` plugin, so `docker build` used the old builder. The image is the same kind of image; [Building images](building-images.md) covers BuildKit.)
 
 Now look at the container from the host, without Docker's commands.
 
@@ -211,7 +211,7 @@ $ cat /proc/$pid/cgroup
 0::/docker/19039eb5dc8b4f4b7582755c9bddcb951c6c958776f23674db6ed89d0c94e329
 ```
 
-This is the [hybrid machine](../linux/namespaces-and-cgroups.md#this-machine-hybrid-mode) from the Linux page: one line per v1 tree. In every tree, the container has its own cgroup, named `/docker/<container id>`. The host sees the full path because the cgroup namespace is shared. Inside the container, `/proc/self/cgroup` shows the same long path.
+This is the [hybrid machine](../linux/namespaces-and-cgroups.md#hybrid-mode-as-in-wsl2) from the Linux page: one line per v1 tree. In every tree, the container has its own cgroup, named `/docker/<container id>`. The host sees the full path because the cgroup namespace is shared. Inside the container, `/proc/self/cgroup` shows the same long path.
 
 Remember how your user-level `MemoryMax=64M` was accepted and ignored? Docker's daemon runs as root, so it writes the v1 files directly, and the limits are real:
 
@@ -372,7 +372,7 @@ $ docker run --rm golang:1.27 sh -c 'uname -r; head -1 /etc/os-release'
 PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
 ```
 
-"Debian in a container on Ubuntu" means Debian's **files** running on the host's kernel. And the host's kernel here is not Ubuntu's either: it is Microsoft's. This machine adds one more layer:
+"Debian in a container on Ubuntu" means Debian's **files** running on the host's kernel. The kernel string above is what WSL2 shows: the host's kernel is not Ubuntu's either, but Microsoft's. On native Linux, `uname -r` prints your distribution's kernel, in the host and in every container. Under WSL2, there is one more layer:
 
 ```console
 $ systemd-detect-virt
@@ -381,7 +381,7 @@ $ grep -m1 -o hypervisor /proc/cpuinfo
 hypervisor
 ```
 
-**WSL2 itself is a VM.** Windows runs one lightweight Hyper-V virtual machine with a Microsoft-built Linux kernel, and every WSL distribution (and Docker) runs in namespaces inside it (the Linux page noted the "host" namespaces are not the first ones). Docker Desktop on macOS and Windows does the same thing: Linux containers need a Linux kernel, so there is always a Linux VM somewhere. On a Linux server there is none.
+**WSL2 itself is a VM.** Windows runs one lightweight Hyper-V virtual machine with a Microsoft-built Linux kernel, and every WSL distribution (and Docker) runs in namespaces inside it (the Linux page noted the "host" namespaces are not the first ones). Docker Desktop, Colima and OrbStack on macOS do the same thing: Linux containers need a Linux kernel, so there is always a Linux VM somewhere. There `uname -r` in a container prints the kernel of that VM. On a Linux server there is no VM.
 
 | Topic          | Container                                                          | Virtual machine                                     |
 | -------------- | ------------------------------------------------------------------ | --------------------------------------------------- |
@@ -436,9 +436,11 @@ They combine all the time. In the cloud, your Kubernetes node is a VM, and your 
     its containers when it shuts down, unless `live-restore` is set in `daemon.json`; then
     it reconnects to the shims instead.
 
-??? question "3. Which namespaces does a default `docker run` share with the host on this machine, and which one matters most for security?"
+??? question "3. Which namespaces did a default `docker run` share with the host on this page, and which one matters most for security?"
 
-    User, cgroup and time. The **user** namespace matters most: without it, UIDs are not
+    User, cgroup and time. (The cgroup namespace is shared because the host uses cgroup v1
+    controllers. On a cgroup v2 host, Docker gives each container its own cgroup namespace by
+    default.) The **user** namespace matters most: without it, UIDs are not
     remapped, so root inside the container is UID 0 on the host, held back only by dropped
     capabilities and seccomp.
 
@@ -459,8 +461,8 @@ They combine all the time. In the cloud, your Kubernetes node is a VM, and your 
 ??? question "6. Why can Docker on macOS run Linux containers at all?"
 
     It can't, directly: a Linux container needs a Linux kernel. Docker Desktop starts a
-    small Linux VM and runs the containers in it. WSL2 does the same on Windows: this whole
-    page ran inside a Hyper-V VM.
+    small Linux VM and runs the containers in it. Colima and OrbStack work the same way.
+    On Windows, WSL2 is that VM: a Hyper-V VM with a Linux kernel.
 
 ## Recap
 

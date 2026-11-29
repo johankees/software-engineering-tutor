@@ -22,7 +22,7 @@ On this page you build a small version of each step in Go, run it, and read the 
 
 !!! info "Date and versions"
 
-    Written and run on 2026-11-27 with Go 1.27.4 (linux/amd64) on WSL2 Ubuntu 24.04. All
+    Written and run on 2026-11-27 with Go 1.27.4 (linux/amd64) on Ubuntu 24.04. All
     programs are toys that use only the standard library. They need no API key and no
     network. Numbers about real models (vocabulary size, context length) change fast;
     treat them as "order of magnitude", and check your provider's documentation.

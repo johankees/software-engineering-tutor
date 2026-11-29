@@ -51,4 +51,14 @@ Each page builds on the one before it.
 
 ## How each page works
 
-The same shape as the [Fundamentals](../fundamentals/index.md): **Why care?**, **The idea**, **Under the hood**, **Try it**, **Traps** and **Check yourself**. All output comes from real runs on WSL2 (Ubuntu 24.04, kernel 5.15, systemd 255, Go 1.27.4). WSL2 is a real Linux kernel, with one difference we point out where it matters: it mounts cgroups in "hybrid" mode. The examples use the `ordersd` service from the [Go chapter](../go/index.md) as the example process.
+The same shape as the [Fundamentals](../fundamentals/index.md): **Why care?**, **The idea**, **Under the hood**, **Try it**, **Traps** and **Check yourself**. All output comes from real runs on Linux (Ubuntu 24.04, kernel 5.15, systemd 255, Go 1.27.4). Some output is what Linux shows inside a VM such as WSL2, for example cgroups in "hybrid" mode. The pages point this out where it matters, and say what native Linux shows. The examples use the `ordersd` service from the [Go chapter](../go/index.md) as the example process.
+
+## You need a Linux kernel
+
+Everything in this chapter talks to the Linux kernel: `/proc`, `/sys`, `strace`, namespaces, cgroups, systemd. How you get one depends on your machine:
+
+- **Linux**: you have one. Every command works as shown, with `sudo` where a page says so.
+- **Windows**: use WSL2. It runs a real Linux kernel in a light VM. Its kernel and init differ from a normal distribution in a few places, and the pages say where.
+- **macOS**: the macOS kernel is not Linux, so run Linux in a VM. Lima, Colima, OrbStack and UTM give you a Linux shell. Docker Desktop also runs a Linux VM, but it is built for containers, not for a login shell.
+
+Some parts work on macOS without a VM: the Go code that does not call Linux-only system calls, `ps`, `top`, `lsof` and `kill`. Their output and flags differ from the Linux versions. macOS has no `/proc`, `strace`, `perf`, namespaces, cgroups or systemd. Its rough counterparts are `dtruss`, `fs_usage` and `sample` for tracing, and `launchd` for services. They work differently, so run the pages inside the VM.

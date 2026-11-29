@@ -280,7 +280,7 @@ $ git log --all --oneline -S sk_live_123
 
 ## Under the hood: worktrees
 
-`git worktree` gives you a second (third, ...) working folder for the **same** repository: one object database, many checkouts. No second clone, no second fetch. This setup's Neovim session picker (`<leader>fs`) lists worktrees for exactly this reason: one folder per task.
+`git worktree` gives you a second (third, ...) working folder for the **same** repository: one object database, many checkouts. No second clone, no second fetch. The session picker from the [Neovim](../toolbox/neovim.md) page (`<leader>fs`) lists worktrees for exactly this reason: one folder per task.
 
 ```console
 $ git worktree add -q --relative-paths -b hotfix ../rescue-hotfix

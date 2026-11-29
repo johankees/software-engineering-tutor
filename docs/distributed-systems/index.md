@@ -35,7 +35,7 @@ There are three hard truths:
 
 ## Reading order
 
-Each page builds on the one before it. The examples ran on WSL2 (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4; the brokers and database ran in containers (NATS 2.15.3 in `nats:2`, Kafka 4.3.0 in KRaft mode in `apache/kafka:4.3.0`, PostgreSQL 18.7 in `postgres:18`), with `nats.go` v1.56.0, `franz-go` v1.22.3, `pgx` v5.13.0 and `hashicorp/raft` v1.8.0.
+Each page builds on the one before it. The examples ran on Linux (Ubuntu 24.04, kernel 5.15) with Docker 29.1 and Go 1.27.4; the brokers and database ran in containers (NATS 2.15.3 in `nats:2`, Kafka 4.3.0 in KRaft mode in `apache/kafka:4.3.0`, PostgreSQL 18.7 in `postgres:18`), with `nats.go` v1.56.0, `franz-go` v1.22.3, `pgx` v5.13.0 and `hashicorp/raft` v1.8.0.
 
 | #   | Page                                                  | You will learn                                                                           |
 | --- | ----------------------------------------------------- | ---------------------------------------------------------------------------------------- |

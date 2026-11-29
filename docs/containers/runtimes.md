@@ -94,7 +94,7 @@ ctr: rpc error: code = Unavailable desc = connection error: desc = "transport: E
 
 <!-- TODO(real-output): needs root. Run `sudo ctr -n moby containers ls` and `sudo ctr -n moby tasks ls` while tutor-b-rt runs, and paste both. Expected: the container ID from `docker inspect`, image docker.io/library/tutor-ordersd:dev, runtime io.containerd.runc.v2; the task with the host PID and status RUNNING. -->
 
-`ctr` is a low-level tool for containerd developers. For daily use on a containerd host there are `nerdctl` (Docker-compatible CLI) and, on Kubernetes nodes, `crictl` (talks the Kubernetes CRI API). None of the three is installed here besides `ctr`.
+`ctr` is a low-level tool for containerd developers. For daily use on a containerd host there are `nerdctl` (Docker-compatible CLI) and, on Kubernetes nodes, `crictl` (talks the Kubernetes CRI API). Only `ctr` was installed for these runs.
 
 ### Why Kubernetes could drop Docker
 
@@ -237,7 +237,7 @@ $ capsh --decode=00000000a80425fb
 0x00000000a80425fb=cap_chown,cap_dac_override,cap_fowner,cap_fsetid,cap_kill,cap_setgid,cap_setuid,cap_setpcap,cap_net_bind_service,cap_net_raw,cap_sys_chroot,cap_mknod,cap_audit_write,cap_setfcap
 ```
 
-Docker's 14 default capabilities, and **two** seccomp filters. On WSL2 every process, even PID 1, already has one filter from Microsoft's `init`; Docker's default profile is the second. [Container security](security.md) takes these apart.
+Docker's 14 default capabilities, and **two** seccomp filters. That is what you see under WSL2: every process, even PID 1, already has one filter from Microsoft's `init`, and Docker's default profile is the second. On native Linux the count is usually 1, Docker's profile alone. [Container security](security.md) takes these apart.
 
 ### The lifecycle: `create`, then `start`
 
@@ -423,13 +423,13 @@ time="2026-11-26T18:21:44+01:00" level=error msg="runc run failed: unable to sta
 
 With `uidmap` installed, the same config maps container 1 to 65536 onto host 100000 to 165535, and UID 65532 (`nonroot`) becomes host UID 165532: a user that owns nothing on the host. That is what rootless Podman and rootless Docker set up for you.
 
-<!-- TODO(real-output): needs `sudo apt install uidmap` (not done: no root). Then rerun the two-range mapping with `.process.user={"uid":65532,"gid":65532}` and `.process.args=["/ordersd","-addr","127.0.0.1:18181"]` on the ordersd bundle, and show `ps -o user,pid,args` from the host (expected user 165532). -->
+<!-- TODO(real-output): needs the `uidmap` package (not done: no root). Then rerun the two-range mapping with `.process.user={"uid":65532,"gid":65532}` and `.process.args=["/ordersd","-addr","127.0.0.1:18181"]` on the ordersd bundle, and show `ps -o user,pid,args` from the host (expected user 165532). -->
 
-The other thing rootless cannot do here is **cgroups**. The `oom kill count` warning above is `runc` noticing it has no cgroup to read: on this machine's cgroup v1, a normal user gets no cgroup at all, so `linux.resources` limits would be ignored. With cgroup v2 and systemd delegation, rootless containers do get limits (see [Namespaces and cgroups](../linux/namespaces-and-cgroups.md)).
+The other thing rootless could not do in this run is **cgroups**. The `oom kill count` warning above is `runc` noticing it has no cgroup to read: with cgroup v1 controllers (the hybrid mode of WSL2), a normal user gets no cgroup at all, so `linux.resources` limits would be ignored. With cgroup v2 and systemd delegation, rootless containers do get limits (see [Namespaces and cgroups](../linux/namespaces-and-cgroups.md)).
 
 ### Docker vs bare `runc`
 
-| Measured on this machine             | `docker run` (`tutor-ordersd:dev`) | `runc run`, rootless spec                                               |
+| Measured in this run                 | `docker run` (`tutor-ordersd:dev`) | `runc run`, rootless spec                                               |
 | ------------------------------------ | ---------------------------------- | ----------------------------------------------------------------------- |
 | Bounding capabilities (`CapBnd`)     | 14 (`00000000a80425fb`)            | 3 (`0000000020000420`: `cap_kill,cap_net_bind_service,cap_audit_write`) |
 | `NoNewPrivs`                         | 0                                  | 1                                                                       |
@@ -441,7 +441,7 @@ The timing runs used `docker run --rm --network none alpine:3.22 true`, so no ve
 
 ## Other runtimes, same spec
 
-Because the interface is a bundle, the bottom link is replaceable. None of these is installed here, so this section is from their documentation:
+Because the interface is a bundle, the bottom link is replaceable. None of these was installed for these runs, so this section is from their documentation:
 
 | Runtime          | What it is                                                                                                                  |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -460,7 +460,7 @@ Three different things are called "rootless". Keep them apart:
 2. **A user namespace for the container** (Docker `--userns-remap`, Kubernetes `hostUsers: false`). The daemon still runs as root, but root in the container maps to an unused high UID on the host. A process that escapes the container runs as a user with no rights on the host.
 3. **A rootless runtime** (rootless Podman, rootless Docker, `runc` as you ran it). Even the runtime runs as a normal user. An escape gets at most what that user has.
 
-The kernel feature behind 2 and 3 is the one from [User namespaces](../linux/namespaces-and-cgroups.md). This machine allows up to 63662 of them per user:
+The kernel feature behind 2 and 3 is the one from [User namespaces](../linux/namespaces-and-cgroups.md). The host in this run allows up to 63662 of them per user (the default depends on the RAM):
 
 ```console
 $ cat /proc/sys/user/max_user_namespaces
@@ -522,7 +522,7 @@ $ cat /proc/sys/user/max_user_namespaces
 - The **docker group is root**, because `dockerd` runs as root and does what its socket says.
 - The **OCI runtime spec** is a bundle: `rootfs/` and `config.json`. Docker merges image config, your flags and its defaults into it.
 - `runc create` stops at `runc init`; `runc start` execs your program.
-- `runc spec --rootless` plus `runc --root <dir> run` gives a real container without root: user, PID, mount, IPC and UTS namespaces, but the host network, no cgroups here, and only one mapped ID without `newuidmap`.
+- `runc spec --rootless` plus `runc --root <dir> run` gives a real container without root: user, PID, mount, IPC and UTS namespaces, but the host network, no cgroups on a v1 host, and only one mapped ID without `newuidmap`.
 - `crun`, gVisor and Kata replace runc; Podman replaces the daemons; Kubernetes uses containerd or CRI-O through the CRI.
 - "Rootless" means three things: a non-root user, a user namespace, or a rootless runtime. Aim for at least the first, and the second where you can.
 

@@ -237,7 +237,7 @@ The older `sort.Search(n, f int) int` in `$GOROOT/src/sort/search.go` is the sam
 
 ## Try it in Go: measuring the choices
 
-All benchmarks sort 1,000,000 elements on one laptop (AMD Ryzen 7 5800H, Go 1.27). Every iteration first copies the unsorted input into a buffer, so a benchmark never sorts already-sorted output by accident. Results vary between runs: each benchmark ran three times (`-count=3`), and one typical run per line is shown unless the spread matters.
+All benchmarks sort 1,000,000 elements on one machine (AMD Ryzen 7 5800H, Go 1.27). Every iteration first copies the unsorted input into a buffer, so a benchmark never sorts already-sorted output by accident. Results vary between runs: each benchmark ran three times (`-count=3`), and one typical run per line is shown unless the spread matters.
 
 ### Input shape: pdqsort's pattern detection
 
