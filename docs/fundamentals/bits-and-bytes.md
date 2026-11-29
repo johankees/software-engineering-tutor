@@ -62,6 +62,13 @@ With `n` bits you can make 2ⁿ different patterns:
     A 32-bit address can name about 4.3 billion bytes. That is 4 GiB.
     This is why old 32-bit systems could not use more than 4 GB of RAM per program.
 
+??? term "KiB, MiB, GiB"
+
+    Memory sizes use powers of 2. **1 KiB** (kibibyte) is 1,024 bytes, **1 MiB** is 1,024 KiB,
+    and **1 GiB** is 1,024 MiB. The units **KB**, **MB** and **GB** officially mean powers of 10
+    (1 KB = 1,000 bytes), but people often use them for both. The gap grows with size: 1 GiB is
+    about 7% more than 1 GB.
+
 ## Hexadecimal: binary for humans
 
 Long rows of 0 and 1 are hard to read. **Hexadecimal** (hex, base 16) is easier to read. It uses the digits `0-9` and then `A-F` for 10 to 15.

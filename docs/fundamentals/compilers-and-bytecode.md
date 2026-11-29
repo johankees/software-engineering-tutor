@@ -195,6 +195,12 @@ main.area STEXT nosplit size=8 args=0x10 locals=0x0
 
 Three instructions, 8 bytes. The optimizer also found that "add 1" can be the special, shorter `INCQ` (increment) instruction. These 8 bytes are what the CPU runs. The **linker** then puts all functions, the Go runtime and your data together into one executable file.
 
+??? term "Go runtime"
+
+    The **Go runtime** is code that the toolchain adds to every Go binary. It runs goroutines,
+    allocates memory, runs the garbage collector and grows stacks. It is not a virtual machine:
+    it is compiled to machine code, just like your own code.
+
 A **bytecode** compiler does the same steps 1 to 4. Only step 5 is different: instead of instructions for a real CPU, it writes instructions for an **imaginary** one.
 
 ## What is bytecode?

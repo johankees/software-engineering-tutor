@@ -21,6 +21,12 @@ The operating system has four main parts that matter here:
 
 A process can't read the memory of another process. A thread can't use the hardware directly. It must ask the kernel with a system call. That is the whole safety model.
 
+??? term "Socket"
+
+    A **socket** is one end of a network connection (or of a local connection between two
+    processes). A program writes bytes into it and reads bytes from it, like a file. The kernel
+    does the network work. See [Sockets are file descriptors too](../linux/file-descriptors.md#sockets-are-file-descriptors-too).
+
 ## Processes
 
 A **process** is a running program. The OS gives each process:
@@ -210,6 +216,13 @@ Threads:	18
 ### GOMAXPROCS in containers
 
 Now the third production message. A container on a 64-core machine is limited to 2 CPUs by a **cgroup CPU quota**. In older Go versions, `GOMAXPROCS` was set to 64 (all cores the machine has). Go then ran 64 threads of Go code, the kernel let them use only 2 CPUs' worth of time, and threads were constantly paused by the quota. The result was large latency spikes.
+
+??? term "cgroup"
+
+    A **cgroup** (control group) is a Linux kernel feature that limits and counts the resources a
+    group of processes uses: CPU time, memory, disk I/O. Container runtimes and Kubernetes use
+    cgroups to enforce a container's CPU and memory limits. See
+    [Namespaces and cgroups](../linux/namespaces-and-cgroups.md#under-the-hood-cgroups).
 
 Since **Go 1.25**, on Linux the runtime reads the cgroup CPU limit and sets `GOMAXPROCS` to match (here: 2), and it updates it if the limit changes. If you are on an older Go version, use the `go.uber.org/automaxprocs` package, or set `GOMAXPROCS` yourself. In both cases, **know which value your service runs with.** Log `runtime.GOMAXPROCS(0)` at start-up.
 
