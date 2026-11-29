@@ -12,6 +12,12 @@ A container is not a small virtual machine. It is a normal process with walls ar
 - The container works on your laptop (ARM) and crashes in production (x86).
 - A security scan lists 300 vulnerabilities in packages you never use.
 
+??? term "CI"
+
+    **CI** (continuous integration) means that every push is built and tested automatically, on a
+    server called a **runner**, for example in GitHub Actions. The
+    [CI/CD and delivery](../delivery/index.md) chapter covers it.
+
 All of these follow from three facts: images are **layers**, a container is a **Linux process** in namespaces and cgroups, and a **runtime** glues the two together. [Linux and the OS](../linux/index.md) gives you the namespaces and cgroups. This chapter adds the rest.
 
 ## The big picture
@@ -29,6 +35,12 @@ flowchart LR
 1. **An image** is a manifest, a JSON config, and a list of layer tarballs, all addressed by hash (like [Git objects](../git/objects.md)).
 2. **A registry** is a content-addressed store with an HTTP API.
 3. **A runtime** unpacks the layers into a root filesystem and starts your process inside namespaces and cgroups.
+
+??? term "Tarball"
+
+    A **tarball** is a file made by `tar` ("tape archive"). It packs many files, with their names,
+    owners and permissions, into one file, and is often compressed with gzip (`.tar.gz`). `tar -tf`
+    lists what is inside, and `tar -xf` unpacks it.
 
 ## Reading order
 

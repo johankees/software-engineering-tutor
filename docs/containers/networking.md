@@ -167,6 +167,13 @@ Two things make this work:
 1. **IP forwarding.** The host must route packets from `docker0` to `eth1`. `ip_forward = 1` turns the host into a router. Docker sets it when it starts.
 2. **Masquerading.** The internet has no route back to `172.17.0.5`. So on the way out, the host's firewall rewrites the source address to its own (`192.168.4.119`), and remembers the connection in the **conntrack** table so it can rewrite the replies back. Docker adds a rule like `-A POSTROUTING -s 172.17.0.0/16 ! -o docker0 -j MASQUERADE` to the `nat` table.
 
+??? term "iptables and nftables"
+
+    Linux firewall and NAT rules live in the kernel's **netfilter**. **iptables** is the classic tool
+    for them: **tables** (`filter`, `nat`) hold **chains** (`INPUT`, `FORWARD`, `POSTROUTING`) of
+    rules, checked in order. **nftables** is the newer replacement, and `iptables (nf_tables)`
+    writes old-style rules into it. Tools like `ufw` only write such rules for you.
+
 <!-- TODO(real-output): `sudo iptables -t nat -S` and `sudo iptables -S DOCKER-FORWARD` (or `sudo nft list ruleset`) on the host. Needs real root; the session has none. Paste the MASQUERADE, DOCKER and DNAT lines here. -->
 
 This machine uses the iptables backend (`docker info` says `Firewall Backend: iptables`), and `iptables` here is `iptables v1.8.10 (nf_tables)`: the old command, writing rules into the new nftables engine. Listing them needs root:

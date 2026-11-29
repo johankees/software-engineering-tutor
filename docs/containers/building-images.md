@@ -223,6 +223,11 @@ This Docker uses the containerd image store, so `docker image ls` shows the disk
 | `alpine:3.22`                       | 22.6 MB | 6.76 MB               | A shell, `apk`, BusyBox tools, CA certificates                  |
 | `golang:1.27` (no multi-stage)      | 1.31 GB | 320 MB                | A full Debian, the Go toolchain, `git`, `gcc`                   |
 
+??? term "BusyBox"
+
+    **BusyBox** is one small binary that contains a shell and simple versions of hundreds of Unix
+    tools (`ls`, `wget`, `nc`, `ip`...). Alpine's base and the distroless `debug` images use it.
+
 "Nothing" causes real failures. A small probe program asks the questions a real service asks at start-up: can I verify TLS certificates, can I load a time zone, who am I?
 
 ```go
@@ -443,6 +448,13 @@ exec /ordersd: exec format error
 
 The arm64 variant is stored but not unpacked (disk equals content size), because nothing here can run it, as the last command proves. The final stage is `FROM` distroless with no `--platform`, so it picks the arm64 distroless for the arm64 image. No `RUN` there, so no emulation.
 
+??? term "QEMU and binfmt_misc"
+
+    **QEMU** emulates a CPU in software, so an arm64 program can run on an amd64 machine, many
+    times slower. **binfmt_misc** is a kernel feature that picks a program to run a file by the
+    file's first bytes. Register QEMU there, and the kernel runs foreign binaries through it
+    without you noticing.
+
 ## Reproducible builds: same input, same digest?
 
 Build the same commit twice, `--no-cache`, and compare:
@@ -479,6 +491,12 @@ $ sha256sum oci5.tar oci6.tar
 ```
 
 Same image, same bytes. `SOURCE_DATE_EPOCH` **alone** is not enough: two builds with it but without `rewrite-timestamp` gave two different tarballs (`cb50837d...` and `797284fb...`). In CI, use the commit time: `SOURCE_DATE_EPOCH=$(git log -1 --format=%ct)`.
+
+??? term "Unix time"
+
+    **Unix time** counts the seconds since 1 January 1970, 00:00 UTC, a moment called **the epoch**.
+    `1767225600` is 1 January 2026. `date +%s` prints the current value, and
+    `git log -1 --format=%ct` prints a commit's time in this form.
 
 Two limits:
 

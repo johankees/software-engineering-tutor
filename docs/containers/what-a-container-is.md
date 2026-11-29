@@ -357,6 +357,12 @@ flowchart TB
 
 Proof that the container has no kernel of its own: it reports the host's kernel, while its user space is a different distribution.
 
+??? term "User space and distribution"
+
+    **User space** is everything outside the kernel: programs, libraries, the shell, config files.
+    A Linux **distribution** (Ubuntu, Debian, Alpine, Fedora) is one such user space, plus a kernel
+    build and a package manager. A container image brings its own user space, never a kernel.
+
 ```console
 $ uname -r; head -1 /etc/os-release
 5.15.167.4-microsoft-standard-WSL2
@@ -388,6 +394,13 @@ hypervisor
 | Who uses which | Your services, CI jobs                                             | Cloud tenants, and the nodes your containers run on |
 
 They combine all the time. In the cloud, your Kubernetes node is a VM, and your pods are containers on it. Sandboxes such as gVisor and Kata Containers sit in between: a container interface, with an extra kernel layer underneath for stronger isolation.
+
+??? term "Pod"
+
+    A **pod** is the smallest thing Kubernetes runs: one or more containers that share one network
+    namespace (so one IP address and one `localhost`) and can share volumes. Kubernetes always
+    places the containers of a pod on the same node. See the [Kubernetes](../kubernetes/index.md)
+    chapter.
 
 ## Try it
 

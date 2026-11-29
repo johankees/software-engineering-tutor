@@ -473,6 +473,12 @@ What to know before you read a scan report:
 - **"Present" is not "reachable".** A scanner flags a vulnerable function in the Go standard library even if you never call it. `govulncheck` (pinned in `examples/orders`, `make vuln`) analyses the call graph and reports only what your code can actually reach. Use the scanner for the OS packages, `govulncheck` for the Go code.
 - **Scan again later.** An image that was clean last month is not clean now; the databases grow. Scan in CI **and** on a schedule against what runs in production.
 
+??? term "CVE"
+
+    A **CVE** (Common Vulnerabilities and Exposures) ID names one publicly known security bug, such
+    as `CVE-2024-3094`. Scanners and advisories refer to bugs by this ID, and vulnerability
+    databases add which package versions are affected and how severe the bug is.
+
 ### Signing: proving who built an image
 
 A tag like `tutor-ordersd:dev` can point anywhere tomorrow. A digest (`sha256:...`) is exact, but says nothing about **who** made it. A **signature** binds a digest to a key, so a deploy can refuse anything CI didn't sign.
@@ -481,6 +487,13 @@ A tag like `tutor-ordersd:dev` can point anywhere tomorrow. A digest (`sha256:..
 
 - **Key pair**: you make a key, keep the private half secret, publish the public half. Simple to understand; key management is your problem.
 - **Keyless**: no long-lived key. CI proves its identity with an OIDC token (for example GitHub Actions: "repo `acme/orders`, workflow `release.yml`"). Sigstore's CA, **Fulcio**, issues a certificate valid for 10 minutes for a fresh key. Cosign signs, records the signature in the public transparency log **Rekor**, and throws the key away. A verifier checks "signed by workflow X of repo Y" instead of "signed by key Z", and Rekor proves the signature existed while the certificate was valid.
+
+??? term "OIDC"
+
+    **OIDC** (OpenID Connect) is a standard for login, built on OAuth 2.0. An identity provider
+    issues a signed token (a JWT) that says who you are. GitHub Actions can ask for an OIDC token
+    that names the repository and workflow, so other services can trust the CI job without a stored
+    password.
 
 Here: a key pair, and a file instead of an image. We sign the SBOM.
 
