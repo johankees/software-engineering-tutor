@@ -62,6 +62,10 @@ Ask these questions before the first `go get`. Write the answers in the pull req
 
 The **bus factor** question matters more than it seems. The xz-utils backdoor was possible because one tired volunteer maintained a library that half the Linux world used, and he accepted help from a stranger.
 
+??? term "Open-source licences"
+
+    A licence says what you may do with the code. **Permissive** licences (MIT, BSD, Apache-2.0) let you use it in closed, commercial products, if you keep the copyright notice. **Copyleft** licences (GPL, AGPL) require that you publish your own source under the same licence when you distribute the program (AGPL: even when you only run it as a network service). Tools name licences by short **SPDX IDs** such as `Apache-2.0`, so a policy can list the allowed ones.
+
 ### deps.dev: the facts in one place
 
 [deps.dev](https://deps.dev) (Open Source Insights, run by Google) collects facts about packages in Go, npm, PyPI, Maven, Cargo and NuGet: versions, licences, advisories, and the **OpenSSF Scorecard** of the source repository. Scorecard is an automated check of a repository's security practices (code review, branch protection, pinned dependencies, and more), each scored from 0 to 10.

@@ -427,6 +427,10 @@ CI pipelines explained why `@v5` is a moving tag and how to pin a full commit SH
 - **Downloads at run time.** A Docker action that says `image: docker://ghcr.io/x/y:latest`, or a composite action that runs `curl .../install.sh | sh` or `pip install tool`, fetches new code on every run, whatever SHA you pinned.
 - **Impostor commits.** Because of how GitHub stores forks, a commit that exists only in a **fork** can be addressed through the parent repository's name: `uses: actions/checkout@<sha-from-a-fork>` resolves. A pin is only as good as your check that the SHA is on a real tag of the real repository: compare it with `git ls-remote --tags`, or let the `zizmor` `impostor-commit` audit do it.
 
+??? term "Composite action"
+
+    An action whose `action.yml` says `runs: using: composite` and then lists ordinary steps: `run:` commands and `uses:` of other actions. It is a way to bundle steps for reuse. To you it looks like one action, but it runs everything inside it, with your job's token and secrets.
+
 Read an action's `action.yml` before you adopt it. If it is a composite action, read every `uses:` and `run:` inside it.
 
 ### Keep the pins up to date
@@ -529,6 +533,10 @@ Also: pass secrets by name, as above. `secrets: inherit` gives the called workfl
 | OpenSSF Scorecard             | Repository-level checks  | Token permissions, pinned dependencies, dangerous workflows (see [GitHub repositories](github-repositories.md))                                              |
 
 Static tools read YAML before it runs; harden-runner watches what the job really does. They catch different things: no static tool can know that a pinned action's installer will call a new domain next week. Harden-runner detected the tj-actions compromise because an unexpected endpoint appeared in the jobs' network traffic: the payload downloaded its memory-dump script from `gist.githubusercontent.com`. Its free tier covers public repositories on GitHub-hosted runners; private repositories and self-hosted runners need the paid tier (without it, the step is a no-op on self-hosted runners).
+
+??? term "Egress"
+
+    Outbound network traffic: connections that start inside your system and go out, here from the CI runner to the internet. An egress allow-list permits only named destinations (the package proxy, GitHub, your registry), so stolen secrets have nowhere to be sent.
 
 ## Try it
 
@@ -722,6 +730,10 @@ $ echo $?
 | `unpinned-uses`      | `@v4` and `@v7` are tags, not commit SHAs                        |
 
 Compare with `actionlint`: both tools found the three injections, but only `zizmor` reported the trigger, the tag pins and the persisted credentials. And "3 suppressed" means three more findings exist, below the default **persona**. `--persona=auditor` shows them: `excessive-permissions` for `write-all`, plus two lower-severity notes (`anonymous-definition`, `concurrency-limits`). The exit code is non-zero when there are findings, so CI fails without extra scripting.
+
+??? term "SARIF"
+
+    Static Analysis Results Interchange Format: a standard JSON format for the findings of code scanners, with the rule, the file, the line and a message. GitHub code scanning reads SARIF from any tool and shows the findings as alerts and as annotations on pull requests.
 
 Run both tools in CI: `actionlint` for correctness, `zizmor` for security. Both are fast enough for every PR. This repository runs `zizmor --offline` inside `mise run lint`, and the online audits in a separate CI job that alone gets the token. Its own workflows are clean even for the strictest persona:
 
