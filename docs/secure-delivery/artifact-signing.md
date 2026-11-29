@@ -381,6 +381,10 @@ Verified OK
 
 Without the flag, cosign tries to refresh TUF and looks for the next root version, `17.root.json`. With an explicit trust root, no network is needed. Refresh that file on a schedule, through a reviewed path, or verification will start failing when Sigstore rotates a key.
 
+??? term "Air-gapped"
+
+    A network with no connection to the internet, sometimes not even to the rest of the company: production systems in banks, factories, defence. Anything that must "call home" (a log, a key server, an update check) doesn't work there, so tools need an offline mode and files you carry in by hand.
+
 ### What changed in cosign v3
 
 Cosign v3 (2025) turned on, by default, what cosign 2.6 offered as opt-in flags: the bundle format (`--new-bundle-format`), the TUF trust root (`--trusted-root`) and the signing config (`--use-signing-config`). For you this means:
