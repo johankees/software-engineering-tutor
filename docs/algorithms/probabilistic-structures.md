@@ -274,6 +274,10 @@ One guess is very noisy (one unusual hash can spoil it). **HyperLogLog** (Flajol
 3. Combine all m registers with a **harmonic mean**, which reduces the effect of the few outliers.
 4. When many registers are still 0 (few items), count the empty registers instead ("linear counting").
 
+??? term "Harmonic mean"
+
+    The number of values divided by the sum of their reciprocals: for 2 and 8 it is 2 / (½ + ⅛) = 3.2, where the ordinary average is 5. Large values count for little, so one register with an unusually long run of zeros can't pull the estimate far up.
+
 The standard error is **1.04 / √m**. With p = 14, that is 16,384 registers of one byte, 16 KiB, and about 0.81% error. For 1,000 customers or a billion.
 
 ```go
@@ -406,6 +410,10 @@ monday or tuesday 1002762 (exact 1000000)
 - The errors vary around ±1%, as expected. "0.81%" is a standard deviation, so about one run in three is further off than that, and +1.53% (two standard deviations) happens.
 - **Merge is exact.** Monday ∪ Tuesday gives the same answer (1,003,043 in the first run) as counting the million customers directly. You can count per hour on each server, ship the 16 KiB sketches, and merge them into per-day and per-region counts. You cannot do that with averages, and you cannot do it with exact counts without the full sets.
 - **Merge needs the same seed** (the same hash function). Two sketches with different seeds put the same customer in different registers.
+
+??? term "Standard deviation"
+
+    A measure of how far results usually land from the true value. For errors that follow a bell curve, about 68% of runs fall within one standard deviation, about 95% within two, and about 99.7% within three. So with a standard error of 0.81%, an error of 1.5% is unusual but normal.
 
 Redis has HyperLogLog built in (`PFADD`, `PFCOUNT`, `PFMERGE`), and many analytics databases have an `approx_count_distinct`. They work as described here.
 

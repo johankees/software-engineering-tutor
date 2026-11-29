@@ -222,7 +222,15 @@ func nextslicecap(newLen, oldCap int) int {
 
 So why `cap=853` and not 512 + (512 + 768) / 4 = 832? `growslice` (same file) calls `nextslicecap`, then rounds the byte size **up** to the next allocator size class with `roundupsize`. 832 orders × 24 bytes = 19,968 bytes. The next size class in `$GOROOT/src/internal/runtime/gc/sizeclasses.go` is 20,480 bytes, and 20,480 / 24 = 853. The allocator would give you those bytes anyway, so `append` uses them.
 
+??? term "Size class"
+
+    Go's memory allocator doesn't hand out blocks of any size. It keeps about 70 fixed sizes for small objects (8, 16, 24, 32, 48, 64, ... up to 32 KiB) and rounds every request up to the next one. A 40-byte struct gets a 48-byte block. Fixed sizes make allocation fast and keep memory from fragmenting.
+
 Now the **amortized** argument. With growth factor `g`, the copies form a geometric series: to reach `n` elements you copied about `n/g + n/g² + ...` elements, which is less than `n × 1/(g-1)`. For doubling that is at most `n` copies in total, so **on average** each append costs O(1), even though a single one costs O(n). "Amortized" means exactly that: the expensive operations are rare enough that the average over many operations stays constant.
+
+??? term "Geometric series"
+
+    A sum in which every term is the previous one times the same factor: 1 + ½ + ¼ + ⅛ + ... Its total stays below a fixed limit, however many terms you add: with factor ½ it never reaches 2. That is why the copies of a doubling slice add up to less than n, not to n log n.
 
 ```mermaid
 flowchart LR

@@ -410,6 +410,10 @@ Step by step:
 3. If the group has an **empty** slot, the key cannot be further along: stop, not found.
 4. Otherwise, go to the next group in the **probe sequence**. It is quadratic (`offset + 1`, `+ 2`, `+ 3`, ...), and the comment on `probeSeq` explains that it visits every group exactly once because the group count is a power of two.
 
+??? term "Compiler intrinsic"
+
+    A function that the compiler doesn't call, but replaces with one or a few CPU instructions it knows. `math/bits.LeadingZeros64` becomes one `LZCNT` instruction on amd64; `matchH2` becomes SIMD instructions that compare 8 or 16 bytes at once. The Go code is still there as the portable fallback for other CPUs.
+
 So one lookup usually reads one control word, compares one key, and is done. That is the "1" in O(1), and it is why the map stayed flat at about 8 ns in [the Big-O benchmarks](big-o.md#on-vs-olog-n-vs-o1-looking-up-an-order).
 
 ### Deletes and tombstones
@@ -641,6 +645,10 @@ Twice as fast, half the memory. With the hint, `NewMap` computes the capacity up
 - **Linked lists for "fast inserts".** Only if you already hold the element. Otherwise you walk the list to find the place (O(n), with a cache miss per step), and the slice would have been faster.
 - **Weak hash for your own table.** `id % shards` or `crc32` on patterned keys clumps. Use `hash/maphash` with a seed, and remember the seed is random per process: do not store those hashes or send them to another service. For stable hashes across machines (consistent hashing, see [Probabilistic structures](probabilistic-structures.md)), use a fixed, documented hash such as FNV or xxhash.
 - **NaN keys.** `NaN != NaN`, so `m[math.NaN()] = 1` adds a new entry every time, and you can never look it up. Avoid float keys.
+
+??? term "NaN"
+
+    "Not a number": a special floating-point value for results that have no number, such as `0.0/0.0` or `math.Sqrt(-1)`. By the IEEE 754 rules, NaN is not equal to anything, not even to itself, so `x == x` is false when `x` is NaN. Check for it with `math.IsNaN`.
 
 ## Check yourself
 
