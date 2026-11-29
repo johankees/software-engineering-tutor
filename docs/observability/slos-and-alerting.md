@@ -99,6 +99,10 @@ Two kinds of rules, both evaluated by Prometheus every `evaluation_interval`:
 - A **recording rule** computes a PromQL expression and stores the result as a new time series. Here, one series per window: `slo:sli_error:ratio_rate5m`, `..._rate30m`, `..._rate1h`, `..._rate6h`, `..._rate3d`. The name follows the `level:metric:operations` convention. Recording rules make alerts cheap to evaluate, and dashboards can use the same series.
 - An **alerting rule** has an expression; every series it returns is an alert. It starts as `pending`, becomes `firing` after it stayed true for `for`, and is sent to Alertmanager. When the expression returns nothing, the alert is resolved.
 
+??? term "Alertmanager"
+
+    A separate Prometheus component that receives firing alerts and decides who hears about them. It groups related alerts into one message, drops duplicates, silences alerts during planned work, and routes each alert by its labels to a pager, chat channel or email. Prometheus evaluates the rules; Alertmanager handles the people.
+
 ## Try it: burn the budget of `ordersd`
 
 We instrument a copy of `ordersd` (see [Building a service](../go/services.md) for its structure), make it fail on purpose, and observe the three alerts in a real Prometheus.
@@ -422,6 +426,10 @@ Good on-call habits:
 - **Every page gets a review.** Was it actionable? If not, fix or delete the alert. Track pages per shift; more than a couple per shift burns out people.
 - **Use the budget to decide.** Budget left: ship features, take risks. Budget gone: freeze risky changes and spend the time on reliability. The budget turns "dev vs ops" arguments into a number both sides agreed on beforehand. Chapter [CI/CD and delivery](../delivery/index.md) uses SLOs to stop a bad canary automatically.
 - **Write a blameless postmortem** for every incident that spent a large part of the budget: timeline, impact (in budget minutes), contributing causes, action items with owners.
+
+??? term "Blameless postmortem"
+
+    A written review after an incident that asks **why the system let it happen**, not who made the mistake. People write honest timelines when they are not afraid of punishment, and that is what finds the real causes: a missing test, a confusing dashboard, a deploy without a rollback plan.
 
 ## Traps
 

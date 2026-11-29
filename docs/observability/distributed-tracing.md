@@ -94,6 +94,10 @@ Go has no thread-local storage, so the current span travels in the `ctx` you alr
 
 If a function takes `context.Background()` instead of the request's `ctx`, its spans start a **new trace**. If a goroutine outlives the request, its spans belong to a parent that already ended.
 
+??? term "Thread-local storage"
+
+    A variable that has a separate value for each thread. Java and Python tracing libraries keep "the current span" in one, so code can find it without passing it around. Go has no such thing on purpose: goroutines are cheap and move between threads, so the value travels in `context.Context` instead.
+
 ### The OpenTelemetry pieces
 
 | Piece                | Package                                                         | Job                                                           |
@@ -376,6 +380,10 @@ $ curl -s localhost:19686/api/v3/traces/4bf92f3577b34da6a3ce929d0e0e4737 | jq -c
 The server span adopted our trace ID and our span as its parent. (Jaeger adds a warning to the span, `parent span ID=00f067aa0ba902b7 is not in the trace`, because our `curl` sent no spans of its own.) That is all a gateway does: as long as every hop passes `traceparent` on, the trace survives. If one proxy in the middle strips unknown headers, or starts a new trace, the trace is split there.
 
 There is a risk: **an incoming `traceparent` is input from outside**. A public client can force sampling (flag `01`) on every request, or pick trace IDs. At the edge of your system (the public gateway), start a new trace, or keep the incoming one only as a _link_. Inside, trust it.
+
+??? term "Span link"
+
+    A reference from one span to a span in another trace. Unlike a parent, a link does not put the span inside that trace. It only says "related to that one". Use it when a new trace starts because of an earlier one: a request from the internet, a batch job that handles messages from many requests, or background work started by a request.
 
 ## Sampling: you can't keep everything
 

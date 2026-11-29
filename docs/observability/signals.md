@@ -253,6 +253,10 @@ flowchart LR
 
 Every batch carries a **resource**: attributes that describe the _source_ of the data, not the event. `service.name`, `service.version`, `deployment.environment.name`, `host.name`, `k8s.pod.name`. They are sent once per batch, not once per span, so they are cheap. They are also how a backend knows that a span, a metric and a log line came from the same process.
 
+??? term "Semantic conventions"
+
+    OpenTelemetry's agreed list of attribute names and their meaning, such as `service.name`, `http.response.status_code` and `url.path`. When every library uses the same names, one dashboard or query works for all services. The Go package `semconv` holds the names as constants, one package per version of the list.
+
 Here is how our copy of `ordersd` builds it (semantic conventions `semconv/v1.43.0`, the newest in `go.opentelemetry.io/otel` v1.47.0):
 
 ```go

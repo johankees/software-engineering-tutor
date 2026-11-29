@@ -326,6 +326,10 @@ func toggleDebugOnSIGUSR1(ctx context.Context, logger *slog.Logger, level *slog.
 
 A signal works for one process on one machine. In Kubernetes you would rather expose the level on the internal admin port (next to `pprof`, see [Profiling in production](profiling.md)) or read it from a watched config file. The `LevelVar` underneath is the same. Log every change at `WARN`, so the next person knows why the volume jumped.
 
+??? term "SIGUSR1 and SIGUSR2"
+
+    Two Unix signals with no fixed meaning. The kernel never sends them on its own, so each program decides what they do: reload config, rotate logs, change the log level. Send one with `kill -USR1 <pid>`. In Go, `signal.Notify(ch, syscall.SIGUSR1)` delivers it to a channel. See [Signals and processes](../linux/signals-and-processes.md).
+
 ### Source lines, and the wrapper trap
 
 `HandlerOptions{AddSource: true}` adds the file and line of the log call. `slog` finds it by walking the call stack a fixed number of frames up. Wrap `slog` in your own helper, and it finds **your helper**:
@@ -552,6 +556,11 @@ Logs are copied to many systems, kept for months, read by many people, and rarel
 - **Personal data you don't need:** email, phone, address, name, birth date, IP addresses in some jurisdictions. Under GDPR each one needs a reason and a retention limit. Log a stable internal ID (`customer_id`) instead; it is enough for debugging and can be joined to the real data by someone allowed to see it.
 - **Full request and response bodies.** They contain all of the above, sooner or later. Log sizes, counts and IDs.
 - **Raw input as the message.** Input goes in an attribute, and the handler escapes it.
+
+??? term "PCI DSS and GDPR"
+
+    - **PCI DSS** (Payment Card Industry Data Security Standard) is the rule set every company that handles card numbers must follow. Card numbers and CVV codes may only be stored in tightly controlled places, and a log is never one of them.
+    - **GDPR** (General Data Protection Regulation) is the EU law on personal data. You need a reason to store each piece of personal data, you must delete it when it is no longer needed, and people can ask you to remove it. A log copied to five systems makes that very hard.
 
 The last point is about **log injection**. A client sends a SKU with a newline and a fake log line in it:
 

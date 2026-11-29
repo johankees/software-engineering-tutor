@@ -53,6 +53,10 @@ So, three layers of protection:
 2. **Authentication:** even on a private network, require a token. Many incidents start inside the network.
 3. **Minimal surface:** register only what you need. `cmdline` is left out below on purpose.
 
+??? term "SSH tunnel"
+
+    A port on your laptop that SSH forwards over an encrypted connection to a port on a remote machine. `ssh -L 6060:127.0.0.1:6060 host` makes `localhost:6060` on your laptop reach port 6060 on `host`, even though that port only listens on the host's own loopback address. `kubectl port-forward` does the same for a pod.
+
 Here is the admin server of the lab copy of `ordersd`. It serves `/metrics` for Prometheus without a token (the scraper sits on the same private network), and the debug endpoints only with one:
 
 ```go
@@ -344,6 +348,10 @@ ROUTINE ======================== github.com/acme/orders/internal/httpapi.(*respo
 - The heap profile shows **where memory was allocated**, not **who keeps it alive**. Line 31 allocates a 16 KiB buffer per request, "to avoid reallocations". Our responses are under 150 bytes, so 99% of each buffer is empty, and it is **kept** because line 34 stores the slice (which points to the whole 16 KiB array) in a map that is never cleaned.
 - Two bugs, then: an unbounded map (the leak), and a buffer far bigger than the data (which makes the leak 100 times worse). 16 KiB × 100 requests/s = 1.6 MB/s, exactly what the metric showed.
 - The fix: a **bounded** structure (a ring buffer of the last N responses, or an LRU with a size limit and a TTL), and copy only the bytes you keep (`bytes.Clone(tw.buf)`). Better still, ask whether the service should keep this at all: response bodies may hold personal data, and a log store with retention rules is the right place (see [Structured logging](structured-logging.md)).
+
+??? term "Ring buffer"
+
+    A fixed-size array used as a queue that wraps around. A write goes into the next slot; after the last slot it starts again at the first and overwrites the oldest entry. Its memory never grows, so it is a good fit for "keep the last N of something".
 
 The process was never restarted. The leak was found from the outside, with traffic running, in a few minutes.
 
