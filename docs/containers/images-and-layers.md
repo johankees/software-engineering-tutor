@@ -141,6 +141,13 @@ $ jq -r '.layers[] | "\(.size)\t\(.mediaType | sub("application/";""))"' 92aefe8
 
 Twelve OCI layers from the distroless base, and our own layer last, with a **Docker** media type. The old builder on this machine writes the older Docker type for new layers, and keeps the base's layers exactly as they were (it cannot change their type without changing their bytes, and so their digests). Every runtime accepts both.
 
+??? term "Media type"
+
+    A **media type** (also called MIME type) is a label for a data format, such as
+    `application/json` or `image/png`. HTTP sends it in `Content-Type`. OCI descriptors use their
+    own, such as `application/vnd.oci.image.layer.v1.tar+gzip`, so a tool knows how to read a blob
+    before it opens it.
+
 Now check the most important property: is the manifest's name really the hash of its bytes?
 
 ```console
@@ -423,6 +430,12 @@ $ curl -sSL $B/blobs/sha256:12aa113e298cbae388b298c0dc163fa1547beba948153b23eb90
 Index → manifest → config, each fetched by digest, each verified. And look at `first_layer`: `a5789fc40e82`, size 83900. That is layer 1 of **our** image too.
 
 (gcr.io allows anonymous pulls of public images. Docker Hub first wants an anonymous bearer token from `auth.docker.io`; `crane` and `docker` fetch it for you.)
+
+??? term "Bearer token"
+
+    A **bearer token** grants access to whoever presents it, the "bearer". The client sends it as
+    `Authorization: Bearer <token>`. Anyone who copies the token can use it, so tokens are kept
+    secret and short-lived.
 
 ### Your image shares the base's layers
 

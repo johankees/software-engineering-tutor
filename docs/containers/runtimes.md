@@ -100,6 +100,18 @@ ctr: rpc error: code = Unavailable desc = connection error: desc = "transport: E
 
 The kubelet talks to a runtime through the **CRI** (Container Runtime Interface), a gRPC API. containerd has a CRI plugin built in, and so does CRI-O. Before Kubernetes 1.24, the kubelet had a translation layer (dockershim) to drive `dockerd`, which then drove containerd. Removing it removed one link. The images are OCI images, and containerd runs them the same way, so nothing about your images changed.
 
+??? term "kubelet"
+
+    The **kubelet** is the agent on every Kubernetes node. It gets the pods for its node from the
+    API server, tells the container runtime to start and stop their containers, and reports their
+    status back.
+
+??? term "gRPC"
+
+    **gRPC** is an RPC framework from Google. You describe a service and its messages in Protocol
+    Buffers, generate client and server code, and the calls travel over HTTP/2. See
+    [gRPC and Protobuf](../architecture/grpc-and-protobuf.md).
+
 ## The OCI runtime spec: a bundle is a folder
 
 `runc` knows nothing about images, registries or layers. It wants a **bundle**: a folder with
@@ -346,6 +358,12 @@ $ runc --root ../runc-state delete tutor-b-runc
 ```
 
 (The `BUNDLE` column was the full path of the folder; shortened here.)
+
+??? term "FIFO"
+
+    A **FIFO** (named pipe) is a pipe with a name in the filesystem, made with `mkfifo`. Opening it
+    **blocks** until a process has opened the other end too. `runc` uses that as a gate: `runc init`
+    waits on the FIFO, and `runc start` opens the other end.
 
 ### Now `ordersd`
 
