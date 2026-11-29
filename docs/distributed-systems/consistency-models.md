@@ -153,6 +153,12 @@ The scenario: at 0 ms payments writes `paid`; at 10 ms the web page reads; at 20
 
 The checker is a brute-force search. It tries every order of the operations that respects a "must come before" rule, replays it on **one** plain register, and succeeds if every read in that order returns what it returned in the history. The only difference between the two models is the rule:
 
+??? term "Register"
+
+    In consistency theory, a **register** is the simplest storage object: one value that you can read
+    and write, like one key in a key-value store. It has nothing to do with the CPU registers from
+    [Fundamentals](../fundamentals/cpu-and-registers.md).
+
 ```go
 // before reports whether a must come before b in every valid order.
 // Linearizable: real time (a returned before b was called).
@@ -243,6 +249,12 @@ Read it like the checker does:
 - The write returned at **32 µs**. The web page's read was called at **10,287 µs**, so in real time the write is definitely first. A single register would then answer `paid`. It answered `pending`: **not linearizable**, and client 1's read is the first operation that breaks it.
 - The same history **is** sequentially consistent: put both `pending` reads before the write, and every client's own order is still kept (client 2 read `pending`, then `paid`). The system never contradicted itself; it only contradicted the clock on the wall.
 - Porcupine agrees. On four operations brute force is instant; the number of orders grows like n!, so on a few hundred concurrent operations it would never finish. Porcupine prunes the search (its README: the "Testing for Linearizability" algorithm, sped up with "P-compositionality", which checks independent parts such as each key on their own), and `porcupine.VisualizePath` draws the history as an HTML page.
+
+??? term "Factorial"
+
+    The **factorial** `n!` is `1 × 2 × ... × n`. 4 operations can be ordered in 24 ways, 10 in
+    3,628,800, and 20 in about 2.4 × 10^18. That is why a brute-force search only works on tiny
+    histories.
 
 ### Run 2: reads from the leader
 

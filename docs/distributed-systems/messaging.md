@@ -724,6 +724,12 @@ docker rm -f tutor-nats tutor-kafka
 - **Poison messages with no limit.** One bad record crashes the consumer, it restarts, reads the same record, crashes. Set `MaxDeliver` (JetStream) or catch the error, park the record in a **dead-letter** topic, commit, and move on (Kafka).
 - **No lag alert.** A stuck consumer group looks healthy: no errors, no CPU. Only lag grows.
 
+??? term "Dead-letter queue"
+
+    A **dead-letter queue** (or topic) is where messages go after they failed too often, so that they
+    stop blocking or looping. Someone looks at them, fixes the cause, and replays them. Alert on its
+    size: a growing dead-letter queue is work that nobody does.
+
 ## Check yourself
 
 ??? question "1. A JetStream stream has limits retention. Three consumers each read and ack all 100 messages. How many messages does the stream store? And with work-queue retention?"

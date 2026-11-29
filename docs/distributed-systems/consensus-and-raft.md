@@ -95,6 +95,12 @@ sequenceDiagram
 - Followers apply entries when they learn the new **commit index**, from the next `AppendEntries`.
 - Every node applies the same entries in the same order. If the state machine is deterministic, every node ends up with the same state. That is **state machine replication**.
 
+??? term "Deterministic"
+
+    Code is **deterministic** if the same input, in the same order, always gives the same result. A
+    deterministic state machine reads no clock, no random numbers and no Go map iteration order, so
+    every replica that applies the same log ends up in the same state.
+
 ### Safety: what can never happen
 
 - **Election safety:** at most one leader per term (each node votes once per term, a majority is needed).

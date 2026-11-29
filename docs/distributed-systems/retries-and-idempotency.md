@@ -53,6 +53,12 @@ A call without a timeout can wait forever: a peer that stopped reading ([TCP](..
 
 How long? Measure first. Take the backend's p99 or p99.9 latency, add a bit, and make sure the **sum along the path** fits inside what the user will wait.
 
+??? term "Percentile (p99)"
+
+    The **p99** latency is the time that 99% of requests stay under: one request in a hundred is
+    slower. p50 is the median. An average hides the slow requests; percentiles show them. The
+    [Observability](../observability/index.md) chapter covers them.
+
 ### Deadlines: one budget for the whole request
 
 A timeout per hop is not enough. The user gives the checkout 300 ms. `orders` spends 200 ms on the database, then calls `payments` with its own fresh 300 ms timeout: the user is long gone when the answer comes.

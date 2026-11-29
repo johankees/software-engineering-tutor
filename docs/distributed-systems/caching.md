@@ -52,6 +52,11 @@ In Go services with Redis, **cache-aside** is by far the most common. Redis does
 - **Shared** (Redis, Memcached, Valkey): one copy for all pods, about one network round trip per read (often under a millisecond in the same zone). Invalidation is one `DEL`.
 - **Both** (two levels): a small, short-lived in-process cache in front of Redis. Fast, but now you have two places to invalidate.
 
+??? term "LRU"
+
+    **LRU** (least recently used) is the most common eviction rule: when the cache is full, remove the
+    entry that was read longest ago. It assumes that data used recently will be used again soon.
+
 ### TTLs: a cap on how wrong you can be
 
 A TTL is a **promise about staleness**: "this value is at most N seconds older than the database". With a TTL of 1 minute, even if every invalidation fails, you're never wrong for more than a minute. That's why you set a TTL **even when you invalidate on every write**: the TTL is the safety net for the bugs and races below.

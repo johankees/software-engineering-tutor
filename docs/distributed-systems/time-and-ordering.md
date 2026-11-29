@@ -69,6 +69,13 @@ Two real numbers to look at:
 
 So: **two machines' wall clocks always differ**, usually by milliseconds, sometimes by seconds, and either one can jump at any moment. Leap seconds add another problem: some systems repeat a second, others "smear" it over hours. Cloud providers offer better clocks (for example, PTP-based time with known error bounds), and Google's Spanner database is built on clocks that report their own uncertainty, but no clock is exact.
 
+??? term "Leap second"
+
+    A **leap second** is an extra second (23:59:60) that is added to UTC from time to time, to keep
+    it in step with the Earth's rotation, which slows down irregularly. There have been 27 since
+    1972, the last one at the end of 2016. Systems handle it differently: some repeat a second,
+    others spread it over many hours ("smearing").
+
 ### Go's `time.Time` carries both clocks
 
 Go hides the two-clock problem inside one type. `time.Now()` reads **both** clocks and stores both readings. From `go doc time`:
@@ -263,6 +270,12 @@ func (l *Lamport) Recv(m uint64) uint64 { l.t = max(l.t, m) + 1; return l.t }
 ```
 
 The guarantee: **if `a → b`, then `L(a) < L(b)`**. A reply always gets a bigger number than the request it answers, whatever the wall clocks say. Break ties with the process name, `(L, process)`, and you get a **total order** that every process agrees on and that never contradicts cause and effect. That is good enough for many things: ordering log entries, deciding who wins a tie, a lock queue (Lamport's original use).
+
+??? term "Total order"
+
+    In a **total order**, any two events can be compared: one comes before the other. Happened-before
+    is only a **partial order**: for concurrent events, neither comes first. Lamport numbers plus a
+    tie-break turn it into a total order that never contradicts happened-before.
 
 But the guarantee only goes one way. `L(a) < L(b)` does **not** mean `a → b`. Lamport numbers can't tell you that two events were concurrent.
 
