@@ -82,7 +82,9 @@ In Go, **you don't choose** stack or heap. There is no `new` that means "heap" a
 
 ### Try it in Go
 
-```go
+Make a scratch module (`mkdir ~/memdemo && cd ~/memdemo && go mod init example.com/memdemo`) and save this as `main.go`:
+
+```go title="main.go"
 package main
 
 type user struct {
@@ -212,9 +214,13 @@ So the CPU rewards two habits:
 
 ### Try it in Go: same work, different order
 
-Both benchmarks add up the same 16 million numbers. Only the **order** is different.
+Both benchmarks add up the same 16 million numbers. Only the **order** is different. `go test` only runs benchmarks from files whose name ends in `_test.go`, so save this in a new folder as `cache_test.go`. It needs Go 1.24 or newer for `b.Loop`.
 
-```go
+```sh
+mkdir ~/cachedemo && cd ~/cachedemo && go mod init example.com/cachedemo
+```
+
+```go title="cache_test.go"
 package cache
 
 import "testing"
