@@ -6,6 +6,7 @@ Run with `mise run test` (it builds the site first), or
 
 import html.parser
 import pathlib
+import re
 import tomllib
 import unittest
 import urllib.parse
@@ -17,6 +18,20 @@ CONFIG = tomllib.loads((ROOT / "zensical.toml").read_text(encoding="utf-8"))["pr
 
 BASE_PATH = urllib.parse.urlsplit(CONFIG["site_url"]).path
 DISCLAIMER = "written by AI"
+
+# Statements about the machine a page was written on. Readers use Linux, macOS or
+# Windows (WSL2), so pages name those platforms, never "this machine" or "the
+# author's setup". Text in double quotes is skipped: it quotes a reader's problem
+# ("works on my laptop").
+HOST_STATEMENT = re.compile(
+    r"\b(this|our|my)( WSL2?)? (machine|laptop|setup|box)\b"
+    r"|\b(a|this) WSL2? (machine|laptop)\b"
+    r"|\bauthor's (own |real )?(dotfiles|setup|machine|laptop|key|YubiKey|allowed signers)\b"
+    r"|\b(ran|run|runs|running|written|measured) (on|under) WSL"
+    r"|\bon WSL2? Ubuntu\b",
+    re.IGNORECASE,
+)
+QUOTED = re.compile(r'"[^"\n]*"')
 
 
 def nav_pages(entries):
@@ -93,6 +108,15 @@ class TestSource(unittest.TestCase):
     def test_home_page_states_ai_disclaimer(self):
         home = (DOCS / "index.md").read_text(encoding="utf-8")
         self.assertIn(f'!!! warning "All content on this site was {DISCLAIMER}"', home)
+
+    def test_pages_make_no_statements_about_the_host(self):
+        hits = []
+        for path in [ROOT / "README.md", *sorted(DOCS.rglob("*.md"))]:
+            name = path.relative_to(ROOT).as_posix()
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if match := HOST_STATEMENT.search(QUOTED.sub('""', line)):
+                    hits.append(f"{name}:{number}: {match.group(0)}")
+        self.assertEqual(hits, [], "say which platform (Linux, macOS, WSL2), not which machine")
 
 
 @unittest.skipUnless((SITE / "index.html").is_file(), "site not built: run `mise run build`")
