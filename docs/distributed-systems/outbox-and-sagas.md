@@ -52,6 +52,13 @@ Retrying does not solve it. If the process died, there is nobody left to retry. 
 
 What about a distributed transaction (two-phase commit, XA) over the database and the broker? Kafka and NATS don't take part in XA, it holds locks while the slowest participant answers, and a coordinator crash leaves participants stuck "in doubt". Almost nobody does it for this. The outbox gets the same result with one local transaction.
 
+??? term "Two-phase commit"
+
+    In **two-phase commit** (2PC), a coordinator first asks every participant "prepare: can you
+    commit?". Each one writes down its answer and keeps its locks. If all say yes, the coordinator
+    tells all of them "commit"; otherwise "abort". If the coordinator crashes between the two phases,
+    the participants that said yes must wait, locks held. **XA** is the standard API for it.
+
 ### Transactional outbox
 
 1. In the **same** database transaction as the business change, insert a row into an `outbox` table: event ID, subject (or topic), payload.

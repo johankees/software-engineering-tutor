@@ -106,6 +106,12 @@ A **gray failure** is a part that is broken for some users, or some requests, bu
 - A node has a bad network card that drops 2% of large packets. Small health-check packets get through.
 - A pod is CPU-throttled. The health check has a 1 s timeout and passes in 900 ms; real requests with a 500 ms client timeout fail.
 
+??? term "RAID"
+
+    **RAID** (redundant array of independent disks) combines several disks into one volume, with
+    copies or parity data, so that one disk can fail without losing data. The volume is only as
+    fast as its slowest disk, so one bad disk slows everything.
+
 The lesson: **the observer's view is not the user's view**. Check health the way users use the service (a readiness check that touches the dependencies that matter, see [Health checks: liveness vs readiness](../go/services.md#health-checks-liveness-vs-readiness)), and watch the **error rate and latency of real traffic** (passive health checks, [Load balancers](../networking/load-balancers.md#health-checks-active-and-passive)), not just a probe.
 
 ### Detecting failure: you can only guess
@@ -132,6 +138,12 @@ In the 1990s, engineers at Sun Microsystems wrote down the false assumptions tha
 | 6   | There is one administrator | Different teams, clouds and vendors own different parts             | You can't fix the firewall yourself. Make errors say **where** they came from                          |
 | 7   | Transport cost is zero     | Serialization costs CPU, and every hop has a price                  | JSON encoding can be most of a handler's CPU. Measure ([Performance](../go/performance.md))            |
 | 8   | The network is homogeneous | Different MTUs, proxies, HTTP versions, client libraries            | A proxy with a 60 s idle timeout and a client with 90 s gives you resets ([TCP](../networking/tcp.md)) |
+
+??? term "Serialization"
+
+    **Serialization** turns data in memory (a Go struct) into bytes, to send or store them: JSON,
+    Protocol Buffers, gob. **Deserialization** turns the bytes back into data. Both cost CPU and
+    memory allocations, on every hop.
 
 The first fallacy is the one this page is about. The second is the one most often missed in code reviews: a call that looks like a function call (`client.GetOrder(ctx, id)`) is **a million times** slower than a function call, and can fail in ways a function cannot.
 
