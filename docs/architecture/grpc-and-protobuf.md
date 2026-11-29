@@ -34,6 +34,10 @@ Three ideas matter for the rest of the page:
 2. **Field numbers, not names, are the contract on the wire.** Rename a field and old clients still work. Reuse a number and they silently read garbage.
 3. **gRPC is a set of conventions on HTTP/2**: one `POST` per call, a 5-byte prefix on every message, a deadline in a header, and the status in **trailers**.
 
+??? term "Trailers"
+
+    Headers that come **after** the body instead of before it. HTTP/2 can send a second `HEADERS` frame at the end of a stream, so a server can report something it only knows once the body is complete, such as a status or a checksum. Browsers' `fetch` API can't read them, which is why gRPC needs a proxy for web clients.
+
 ## Under the hood: the contract
 
 Here is the `orders` service as a `.proto` file. It mirrors the domain from [Project layout](../go/project-layout.md): integer cents for money, a status enum, a read method, and a stream of changes.
