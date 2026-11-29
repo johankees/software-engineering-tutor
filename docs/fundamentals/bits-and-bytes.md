@@ -45,10 +45,29 @@ With `n` bits you can make 2ⁿ different patterns:
 | 32   | about 4.3 billion        | 0 to 4,294,967,295              |
 | 64   | about 18 billion billion | 0 to 18,446,744,073,709,551,615 |
 
+??? term "Signed and unsigned"
+
+    An **unsigned** integer holds only zero and positive numbers. Every bit adds to the value,
+    so 8 bits hold 0 to 255.
+
+    A **signed** integer can also be negative. It has the same number of patterns, but half of
+    them mean negative numbers, so 8 bits hold -128 to 127. The section
+    [Negative numbers](#negative-numbers-twos-complement) shows how.
+
+    In Go, `uint8` is unsigned and `int8` is signed. Both use 8 bits. Only the rule for reading
+    them is different.
+
 !!! note "Why 4 GB was a limit"
 
     A 32-bit address can name about 4.3 billion bytes. That is 4 GiB.
     This is why old 32-bit systems could not use more than 4 GB of RAM per program.
+
+??? term "KiB, MiB, GiB"
+
+    Memory sizes use powers of 2. **1 KiB** (kibibyte) is 1,024 bytes, **1 MiB** is 1,024 KiB,
+    and **1 GiB** is 1,024 MiB. The units **KB**, **MB** and **GB** officially mean powers of 10
+    (1 KB = 1,000 bytes), but people often use them for both. The gap grows with size: 1 GiB is
+    about 7% more than 1 GB.
 
 ## Hexadecimal: binary for humans
 

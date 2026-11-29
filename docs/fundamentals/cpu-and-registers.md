@@ -33,6 +33,12 @@ A special register, the **instruction pointer** (`RIP` on x86-64, `PC` on ARM), 
 
 A **register** is a storage slot _inside_ the CPU. It is the fastest storage there is: the CPU can read it in less than one clock cycle. But there are very few of them.
 
+??? term "Clock cycle"
+
+    The CPU works to the beat of a clock. One beat is a **clock cycle**. A 4 GHz CPU has
+    4 billion cycles per second, so one cycle takes 0.25 ns. Simple instructions take about one
+    cycle; a read from RAM can take hundreds.
+
 On **x86-64** (Intel and AMD) there are 16 general-purpose registers of 64 bits each:
 
 ```text
@@ -94,6 +100,12 @@ func main() {
 
 The `//go:noinline` comment stops the compiler from copying `add` into `main`. Without it, the compiler would compute `5` at compile time, and there would be nothing to see.
 
+??? term "Inlining"
+
+    **Inlining** means the compiler copies the body of a small function into the place where it
+    is called. The program skips the cost of the call, and the compiler can optimize the copied
+    code together with its new surroundings.
+
 Ask the compiler to print the assembly:
 
 ```sh
@@ -140,6 +152,12 @@ Two other registers have fixed jobs in Go on amd64:
 
 - `R14` always holds a pointer to the **current goroutine** (`g`).
 - `R15` is reserved for some dynamic linking cases.
+
+??? term "Goroutine"
+
+    A **goroutine** is a function that runs at the same time as the rest of the program. You
+    start one with `go f()`. Goroutines are much cheaper than OS threads: the Go runtime runs
+    many of them on a few threads. [Processes and threads](processes-and-threads.md) shows how.
 
 You can see `R14` at the start of `main`:
 

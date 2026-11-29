@@ -26,7 +26,7 @@ It covers:
 - **Algorithms**: complexity, hashing, trees, heaps, graphs, sorting, probabilistic structures.
 - **AI engineering**: how LLMs work, prompting, coding agents, reviewing AI-written code, building with LLMs in Go.
 
-Style: professional, in plain and simple English, with depth: every page explains why, not only how.
+Style: professional, in plain and simple English, with depth: every page explains why, not only how. When a page uses a term it has not explained yet, add a short collapsed `??? term "<term>"` callout at its first use, so readers who know it keep reading.
 
 ## Getting started
 
