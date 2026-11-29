@@ -344,6 +344,13 @@ B | ROLLBACK
 
 B waited again, and when A committed, PostgreSQL saw that B wanted to change a row that changed **after B's snapshot**. Writing it would lose A's update, so B gets a **serialization failure** (SQLSTATE `40001`). The update is not lost. B must retry the whole transaction, and on the retry it reads 9.
 
+??? term "SQLSTATE"
+
+    A **SQLSTATE** is a five-character error code from the SQL standard, the same in every client
+    and language. The first two characters are the class: `40` is "transaction rolled back"
+    (`40001` serialization failure, `40P01` deadlock), `23` is "constraint violated" (`23505`
+    unique violation). In Go with pgx it is the `Code` field of `*pgconn.PgError`.
+
 There are two better fixes at Read Committed, and you should know both.
 
 **Let the database do the arithmetic.** An `UPDATE` re-reads the newest committed version of the row after waiting for the lock, and applies the expression to it:
@@ -638,6 +645,13 @@ What makes this loop correct:
 - **Limit attempts and back off.** Under heavy contention, retries without a pause collide again.
 - **No side effects inside `fn`.** Don't send an e-mail, publish to Kafka or call another service from inside the transaction. It may run three times, or run and then roll back. Do it after the commit, or write it to an outbox table in the same transaction.
 - **Pass `ctx` everywhere.** A cancelled request stops the retries too.
+
+??? term "Outbox"
+
+    The **outbox** pattern replaces "send a message from inside the transaction" with "insert the
+    message as a row in an outbox table, in the same transaction". A separate process reads that
+    table and sends the messages afterwards. A message goes out if, and only if, the transaction
+    committed. See [Outbox and sagas](../distributed-systems/outbox-and-sagas.md).
 
 ## Choosing a level
 

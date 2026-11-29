@@ -99,6 +99,13 @@ tutor_storage=# SELECT ctid, customer_id, status FROM orders;
 
 `uuidv7()` is new in PostgreSQL 18. Version 7 UUIDs start with a timestamp, so new IDs are close to each other. That matters for indexes, see [Indexes](indexes.md).
 
+??? term "UUID"
+
+    A **UUID** is a 128-bit ID, written as 32 hex digits in five groups (`0195c4d2-7a1e-...`). Any
+    program can make one without asking a central server, and two will practically never be the
+    same. Version 4 is fully random. Version 7 starts with a millisecond timestamp, so new IDs sort
+    by creation time.
+
 `ctid` is a hidden column on every table: the **physical address** of the row. `(0,2)` means "page 0, item 2". It is the "line number" the indexes use to find a row.
 
 ### The table is a file
@@ -333,6 +340,12 @@ tutor_storage=# EXPLAIN (ANALYZE, BUFFERS, COSTS OFF) SELECT count(*) FROM order
 - **`read=935`**: 935 pages were not in shared buffers and had to be asked from the kernel.
 - **`hit=935`**: all pages were found in shared buffers.
 - **`buffers_flushed = 336`**: 336 of the cached pages were **dirty** (changed in memory, not yet in the file). Evicting them meant writing them out first.
+
+??? term "Relation"
+
+    **Relation** is PostgreSQL's general word for anything stored like a table: tables, indexes,
+    sequences, materialized views and TOAST tables. Each one has a row in the catalog table
+    `pg_class` and its own files on disk.
 
 Why is the cold run only 2 ms slower? Because "read" means a `read()` system call, and the kernel had those pages in its own **page cache** (see [Filesystems](../linux/filesystems.md#under-the-hood-the-page-cache)). PostgreSQL caches twice: in shared buffers, and in the kernel's page cache below it. After a server restart, or on a new replica, both are cold and the first queries really go to disk. That is the "slow after restart" ticket. `BUFFERS` numbers are the stable thing to compare; milliseconds depend on what the kernel happens to cache.
 

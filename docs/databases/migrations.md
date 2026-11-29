@@ -179,6 +179,12 @@ Rules that follow from the queue:
 
 Adding a column with a constant default, or no default, is a **metadata-only** change since PostgreSQL 11. The table is not rewritten: PostgreSQL stores the default once in the catalog and hands it out for old rows that don't have the column on disk. A **volatile** default (one that is different for each row, like `clock_timestamp()` or `random()`) must be computed per row, so PostgreSQL rewrites the whole table, under `ACCESS EXCLUSIVE`, the whole time.
 
+??? term "System catalog"
+
+    The **system catalog** is the set of PostgreSQL's own tables that describe the database:
+    `pg_class` (tables and indexes), `pg_attribute` (columns), `pg_index`, `pg_type` and more. Most
+    DDL is a change to rows in these tables, and you can query them with plain SQL.
+
 ```sql
 \timing on
 SELECT pg_relation_filenode('orders') AS filenode, pg_size_pretty(pg_table_size('orders')) AS size;
@@ -494,6 +500,12 @@ How to run migrations in a pipeline:
 - **Test them in CI against a real PostgreSQL**, with a copy of production's size if you can. A migration that is instant on an empty test database can rewrite a 100 GB table in production. [Go and SQL](go-and-sql.md) shows how to run tests against a real database.
 - **Down migrations are rarely used in production.** Rolling back a schema often means losing data written since. Prefer rolling **forward** with a new migration. Keep `Down` for local development.
 - **Never edit a migration that already ran** somewhere. The tool won't run it again, so the change never reaches that database. Add a new one.
+
+??? term "Advisory lock"
+
+    An **advisory lock** is a lock on a number your application picks, not on a table or a row:
+    `SELECT pg_advisory_lock(42)`. PostgreSQL only makes sure that one session holds it at a time.
+    What it protects is up to you. Migration tools use one so that only one instance migrates.
 
 ## Try it
 

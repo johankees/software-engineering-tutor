@@ -332,6 +332,12 @@ $ replica -c "SELECT pg_last_wal_replay_lsn() >= '$L' AS caught_up, (SELECT coun
 
 And whatever you choose: **writes always go to the primary**. A connection string with several hosts and `target_session_attrs=read-write` (libpq and pgx both support it) finds the current primary for you.
 
+??? term "libpq"
+
+    **libpq** is PostgreSQL's official C client library. `psql` uses it, and so do many drivers in
+    other languages (Python's psycopg, Ruby's pg). Its connection-string options are the reference
+    that other drivers, like pgx, follow.
+
 ### Failover
 
 When the primary dies, a replica is **promoted**: it stops replaying and starts accepting writes. On the replica:
@@ -387,6 +393,13 @@ INSERT 0 1
 Two primaries, two different orders, each on one server only: **split brain**, ticket 4. The old primary has no replica anymore (`count` 0), and nothing tells it that it has been replaced. The two histories can't be merged automatically. Notice the IDs, too: the new primary jumped ahead to 1001021, because sequences are WAL-logged in batches ahead of use, so a failover leaves a gap. IDs are unique, not gap-free.
 
 That's why nobody does failover by hand with `pg_promote()` in production. A failover manager (Patroni, the CloudNativePG operator on Kubernetes, or your cloud provider's managed PostgreSQL) decides who is primary using a consensus store, and **fences** the old primary (stops it, or cuts it off) before promoting. Your service connects through a name that the manager moves (a Kubernetes Service, a DNS name, or a multi-host connection string with `target_session_attrs=read-write`), and it must survive connections being cut: the retry rules from [Go and SQL](go-and-sql.md) apply.
+
+??? term "Consensus"
+
+    **Consensus** is several servers agreeing on one value, such as "who is the primary now", even
+    when some of them fail or the network splits. Algorithms like Raft need a majority (a
+    **quorum**) for every decision. etcd, Consul and ZooKeeper are consensus stores. See
+    [Consensus and Raft](../distributed-systems/consensus-and-raft.md).
 
 ## Logical replication, briefly
 
@@ -577,6 +590,12 @@ Ways to choose the shard:
 - **Hash** of the key: even spread. But "orders from last week" must ask every shard.
 - **Range** of the key: range queries stay on one shard, but new keys may all go to the same "hot" shard (with time-ordered keys, the newest one gets all writes).
 - **A directory**: a lookup table maps each tenant to a shard. Flexible (move one big customer to its own shard), but the lookup is one more thing that must be up.
+
+??? term "Tenant"
+
+    A **tenant** is one customer of a shared system, such as one company using your SaaS product,
+    with its own data. In a **multi-tenant** system, many tenants share the same servers and
+    database, and every row carries a tenant ID.
 
 What you give up, which is a lot:
 

@@ -138,6 +138,12 @@ tutor_indexes=# SELECT ctid, id, customer_id FROM orders ORDER BY id LIMIT 2;
 - `btpo_prev` and `btpo_next` link the leaves in a chain, in key order. A range query (`BETWEEN`, `ORDER BY ... LIMIT`) finds the first key and then walks right along the chain.
 - A leaf holds 262 keys and an internal page about 205 children. So three levels reach `19 × 205 × 262 ≈ 1,000,000` rows. One more level would reach 200 million. B-trees are **wide and shallow**: the depth grows with the logarithm of the row count, with a big base.
 
+??? term "Logarithm"
+
+    The **logarithm** `log_b(n)` says how many times you multiply by `b` to reach `n`:
+    `log_2(1,000,000)` is about 20, `log_262(1,000,000)` about 2.5. A tree where every page has `b`
+    children has about `log_b(n)` levels, so a big `b` keeps it flat. See [Big O](../algorithms/big-o.md).
+
 Count what a lookup by primary key costs:
 
 ```console
@@ -577,6 +583,12 @@ RESET
 
 The bitmap scan read 3381 + 3456 + 3473 = 10,310 heap pages: **every page of the table**, plus 247 index pages. With one shipped order in every ten rows and about 100 rows per page, every page has some. The index could not skip a single page. Timings on a shared, busy laptop jump around (run it again and the two swap places); the page counts don't.
 
+??? term "Selectivity"
+
+    The **selectivity** of a condition is the share of rows it keeps. `status = 'pending'` keeps 1%
+    of the orders: very selective. `status = 'shipped'` keeps 29%: hardly selective. The planner
+    estimates it from its statistics, and an index pays off only for selective conditions.
+
 A rule of thumb: a B-tree helps when the query keeps a small fraction of the rows, a few percent at most, or when it saves a sort (`ORDER BY ... LIMIT`). An index on a boolean or a three-value status is usually waste, unless it's a **partial** index for the rare value. `pg_stats` shows what the planner knows:
 
 ```console
@@ -638,6 +650,12 @@ docker exec tutor-pg dropdb -U postgres tutor_indexes
 - **Random UUIDs as primary keys.** Use UUIDv7, or a `bigint` identity, so inserts go to the right edge of the index.
 - **`CREATE INDEX` on a live table.** It blocks writes until it is done. In production use `CREATE INDEX CONCURRENTLY`, see [Schema migrations](migrations.md).
 - **Forgetting that the foreign key column needs its own index.** PostgreSQL indexes the referenced primary key, not the referencing column. Deleting a customer then scans the whole `orders` table.
+
+??? term "Foreign key"
+
+    A **foreign key** is a column whose values must exist in another table's key:
+    `order_items.order_id REFERENCES orders (id)`. The database refuses an item for an order that
+    doesn't exist, and checks the child rows when a parent row is deleted or its key changes.
 
 ## Check yourself
 
