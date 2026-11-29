@@ -7,7 +7,7 @@ site_url = "https://johankees.github.io/software-engineering-tutor/"
 repo_url = "https://github.com/johankees/software-engineering-tutor"
 repo_name = "johankees/software-engineering-tutor"
 # release-please sets the version below in each release PR; do not edit it by hand.
-copyright = '<a href="https://github.com/johankees/software-engineering-tutor/blob/main/CHANGELOG.md">Version 1.0.2</a> · Written by AI: it can make mistakes, so verify before you rely on it. · Content: <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, public domain.' # x-release-please-version
+copyright = '<a href="https://github.com/johankees/software-engineering-tutor/blob/main/CHANGELOG.md">Version 1.0.3</a> · Written by AI: it can make mistakes, so verify before you rely on it. · Content: <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>, public domain.' # x-release-please-version
 extra_css = ["stylesheets/extra.css"]
 nav = [
   { "Home" = "index.md" },

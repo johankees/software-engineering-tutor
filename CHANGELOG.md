@@ -1,5 +1,23 @@
 # Changelog
 
+## [1.0.3](https://github.com/johankees/software-engineering-tutor/compare/v1.0.2...v1.0.3) (2026-11-29)
+
+
+### Content
+
+* **containers:** explain terms used before their own section ([#25](https://github.com/johankees/software-engineering-tutor/issues/25)) ([72250a6](https://github.com/johankees/software-engineering-tutor/commit/72250a6e746b9e998f9db5f5b6a80d3b0f938f83))
+* **databases:** explain terms used before their own section ([#27](https://github.com/johankees/software-engineering-tutor/issues/27)) ([6dc687a](https://github.com/johankees/software-engineering-tutor/commit/6dc687a8c322f08517cf229bea4123fbde345a3a))
+* **distributed-systems:** explain terms used before their own section ([#29](https://github.com/johankees/software-engineering-tutor/issues/29)) ([ddebdd8](https://github.com/johankees/software-engineering-tutor/commit/ddebdd828f649191469623a401cbb13457f8526f))
+* **fundamentals:** add "term" callouts for terms used before they are explained ([#20](https://github.com/johankees/software-engineering-tutor/issues/20)) ([669bbc0](https://github.com/johankees/software-engineering-tutor/commit/669bbc0a198135cc1567d22114d3fb94cdb0dd08))
+* **fundamentals:** add the complete main.go for the bytecode VM ([#24](https://github.com/johankees/software-engineering-tutor/issues/24)) ([39d9f60](https://github.com/johankees/software-engineering-tutor/commit/39d9f60d038614c2ab0b1f31698006e4bfe49538))
+* **kubernetes:** explain terms used before their own section ([#26](https://github.com/johankees/software-engineering-tutor/issues/26)) ([352692d](https://github.com/johankees/software-engineering-tutor/commit/352692dfa3abbfcaa9a9b538a161f9aa07e73fa9))
+* **linux:** explain terms used before their own section ([#22](https://github.com/johankees/software-engineering-tutor/issues/22)) ([8d09ef3](https://github.com/johankees/software-engineering-tutor/commit/8d09ef33dd31de4f281c9ae22769d1fa613d8071))
+* make the Go examples build, run and name their files ([#28](https://github.com/johankees/software-engineering-tutor/issues/28)) ([bdb0e24](https://github.com/johankees/software-engineering-tutor/commit/bdb0e24ffff70c2c9c52194465a1651139ad542f))
+* **networking:** explain terms used before their own section ([#23](https://github.com/johankees/software-engineering-tutor/issues/23)) ([b1ee043](https://github.com/johankees/software-engineering-tutor/commit/b1ee0439e0df7c718aecf42fb63a4b93e491b7eb))
+* **observability:** explain terms used before their own section ([#31](https://github.com/johankees/software-engineering-tutor/issues/31)) ([68b9783](https://github.com/johankees/software-engineering-tutor/commit/68b9783fc70cb7aba87653c8ca3be7df3fa57fa1))
+* stop assuming the reader's platform ([#32](https://github.com/johankees/software-engineering-tutor/issues/32)) ([75e6d8f](https://github.com/johankees/software-engineering-tutor/commit/75e6d8fa2fe57db6a89b5a66deb08915e9439686))
+* **toolbox:** stop assuming the reader's platform ([#30](https://github.com/johankees/software-engineering-tutor/issues/30)) ([6626e44](https://github.com/johankees/software-engineering-tutor/commit/6626e4441de47521841ed29dfb89ce24c3da5ce5))
+
 ## [1.0.2](https://github.com/johankees/software-engineering-tutor/compare/v1.0.1...v1.0.2) (2026-11-28)
 
 
