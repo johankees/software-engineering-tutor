@@ -467,6 +467,10 @@ Attention(Q, K, V) = softmax( Q·Kᵀ / √d  + mask ) · V
 - The **causal mask** sets "future" columns to minus infinity, so a token can never look at tokens after it. A model that generates left to right must not peek at the answer.
 - `softmax` turns each row into positive weights that add up to 1.
 
+??? term "Dot product"
+
+    Multiply two vectors of the same length position by position, then add up the results: `[1 1 0] · [1 1 0] = 1 + 1 + 0 = 2`, and `[1 1 0] · [0 0 1] = 0`. Vectors that point the same way give a large number, vectors at right angles give 0. A matrix multiplication is many dot products at once: one per row and column.
+
 ```mermaid
 flowchart LR
     X["X: embeddings<br/>(one row per token)"] --> Q["Q = X·Wq"]
