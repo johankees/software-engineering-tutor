@@ -20,6 +20,10 @@ An **executable specification** says the same thing as a test. It has three part
 
 Writing the examples forces the questions out early. "Exactly 14 days: full refund or not?" is a question for the product owner, and it is cheap to answer before the code exists. After the release, it is an incident.
 
+??? term "Product owner"
+
+    The person who decides what a product should do and in what order features are built. They speak for the customers and the business, so they are the one who answers "what is correct?" for a rule like the refund policy. The title comes from Scrum; other teams say product manager.
+
 ```mermaid
 flowchart LR
     PO[Product owner] -->|rules in prose| SPEC[spec_test.go<br/>rules, examples, invariants]

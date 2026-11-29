@@ -41,6 +41,10 @@ Third-party tools exist for Go (for example Gremlins). Writing a small one shows
 3. **Change** one operator in the tree and **print** the tree back to Go source, with `go/printer`.
 4. **Run** `go test` with the changed file, and record whether it failed.
 
+??? term "Binary expression"
+
+    An expression with an operator between two operands: `a < b`, `x + 1`, `ok && done`. "Binary" means "two parts", not binary numbers. In Go's syntax tree it is an `*ast.BinaryExpr`, with the fields `X`, `Op` and `Y`, so a tool can swap `Op` and leave the rest as it is.
+
 Step 4 has a neat solution. The `go` command has an `-overlay` flag: a JSON file that says "when you read this path, read that other file instead". The tool writes the mutant to a temporary file and passes an overlay. The source files on disk are **never changed**, so an interrupted run can't leave a mutant behind in your working tree.
 
 ```go
