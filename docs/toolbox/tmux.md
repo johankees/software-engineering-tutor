@@ -46,6 +46,8 @@ srwxrwx--- default
 srw-rw---- sandbox
 ```
 
+`stat -c` is the GNU form. On macOS, `stat` is the BSD version: `stat -f '%Sp %N' /tmp/tmux-$(id -u)` prints the same. The number in `tmux-1000` is your user ID (`id -u`); the first user on Linux usually has 1000, on macOS 501.
+
 `-f /dev/null` means "read no config", so you see tmux's defaults. `default` is the real server; `sandbox` is the new one. Note the folder mode `drwx------`: only you can reach your sockets. Anyone who can open the socket controls every shell in it.
 
 Look at the processes. The server has no terminal (`?`). Each pane is a child with its own PTY:
@@ -62,7 +64,7 @@ $ ps -o pid,ppid,tty,args --ppid 133789
  133822  133789 pts/12   /home/linuxbrew/.linuxbrew/bin/zsh
 ```
 
-(This list is from after the session below was built: one pane for `demo`, three for `demo-repo`.)
+(This list is from after the session below was built: one pane for `demo`, three for `demo-repo`. The zsh path is Homebrew's on Linux. `--ppid` is a GNU `ps` option; on macOS, `pgrep -P 133789` lists the child PIDs.)
 
 Inside a pane, tmux sets `$TMUX`. It holds the socket path, the server PID and the session ID. Programs use it to know "I'm inside tmux" and to find the right server:
 
@@ -129,10 +131,10 @@ Nothing is set on the window itself, but it inherits `vi` from the global value.
 
 !!! tip "Why `mode-keys` was already `vi`"
 
-    The default is `emacs`, unless `VISUAL` or `EDITOR` contains `vi` (from the man page). This setup
-    exports `EDITOR=nvim`, so even the sandbox with no config used vi keys in copy mode.
+    The default is `emacs`, unless `VISUAL` or `EDITOR` contains `vi` (from the man page). The example
+    setup exports `EDITOR=nvim`, so even the sandbox with no config used vi keys in copy mode.
 
-Options whose name starts with `@` are **user options**. tmux stores them and does nothing else. They are useful for state you want to show in the status bar. This setup uses `@agent_status` on a window to flag a coding agent that needs you.
+Options whose name starts with `@` are **user options**. tmux stores them and does nothing else. They are useful for state you want to show in the status bar. The example setup uses `@agent_status` on a window to flag a coding agent that needs you.
 
 ## Formats: tmux's template language
 
@@ -142,7 +144,7 @@ Options whose name starts with `@` are **user options**. tmux stores them and do
 - `#{==:a,b}`: equal
 - `#{=/-32/...:host_short}`: cut to 32 characters, with `...`
 
-Formats work everywhere: in the status bar, in `display -p`, in `list-* -F`, and in `-c "#{pane_current_path}"`. Here is a simplified version of this setup's agent indicator, run on a sandbox session with three windows:
+Formats work everywhere: in the status bar, in `display -p`, in `list-* -F`, and in `-c "#{pane_current_path}"`. Here is a simplified version of the example setup's agent indicator, run on a sandbox session with three windows:
 
 ```text
 $ F='#{window_index}:#{window_name} #{?@agent_status,#{?#{==:#{@agent_status},attention},[needs you],[your move]},[idle]}'
@@ -158,7 +160,7 @@ $ tmux -L sandbox list-windows -t demo-repo -F "$F"
 3:pty [needs you]
 ```
 
-In the real setup, the agents' hooks call a small `agent-tmux-status` command that runs `tmux set-window-option -t "$TMUX_PANE" @agent_status waiting` (or `-u` to clear it). The theme's `window-status-format` turns the value into a peach or red window tab. No polling: tmux redraws when the option changes.
+In the example setup, the agents' hooks call a small `agent-tmux-status` command that runs `tmux set-window-option -t "$TMUX_PANE" @agent_status waiting` (or `-u` to clear it). The theme's `window-status-format` turns the value into a peach or red window tab. No polling: tmux redraws when the option changes.
 
 ## The settings that matter for an editor
 
@@ -166,11 +168,11 @@ In the real setup, the agents' hooks call a small `agent-tmux-status` command th
 
 When you press `Esc`, your terminal sends byte `0x1b`. But `Alt+x` is sent as `0x1b` followed by `x`, and arrow keys start with `0x1b [`. So when tmux sees `0x1b`, it doesn't know yet whether it is a single `Esc` or the start of a longer sequence. It **waits** `escape-time` milliseconds for more bytes.
 
-In Neovim you press `Esc` hundreds of times an hour to leave insert mode. Any wait feels like lag. The default in tmux 3.8 is 10 ms (it used to be 500). This setup sets `set -s escape-time 0`: no waiting at all. The small risk: over a very slow connection, `Alt+x` could arrive in two packets and be seen as `Esc` then `x`.
+In Neovim you press `Esc` hundreds of times an hour to leave insert mode. Any wait feels like lag. The default in tmux 3.8 is 10 ms (it used to be 500). The example config sets `set -s escape-time 0`: no waiting at all. The small risk: over a very slow connection, `Alt+x` could arrive in two packets and be seen as `Esc` then `x`.
 
 ### Extended keys
 
-The old terminal encoding can't express many key combinations. `Shift+Enter` sends the same byte as `Enter`. `Ctrl+i` is the same as `Tab`. **Extended keys** (xterm's _modifyOtherKeys_, or the CSI u format) send a longer sequence for those combinations. This setup turns them on:
+The old terminal encoding can't express many key combinations. `Shift+Enter` sends the same byte as `Enter`. `Ctrl+i` is the same as `Tab`. **Extended keys** (xterm's _modifyOtherKeys_, or the CSI u format) send a longer sequence for those combinations. The example config turns them on:
 
 ```sh
 set -g extended-keys on
@@ -180,7 +182,7 @@ set -as terminal-features ',xterm*:extkeys'
 
 The man page shows the two formats: `Ctrl+Shift+a` becomes `^[[27;6;65~` in `xterm` format and `^[[65;6u` in `csi-u` format.
 
-Claude Code uses `Shift+Enter` for "new line without sending". The setup adds a root-table binding that turns `Shift+Enter` into `Ctrl+J` (a line feed), which Claude Code also accepts:
+Claude Code uses `Shift+Enter` for "new line without sending". The config adds a root-table binding that turns `Shift+Enter` into `Ctrl+J` (a line feed), which Claude Code also accepts:
 
 ```text
 $ tmux -L sandbox list-keys -T root S-Enter
@@ -197,9 +199,18 @@ bind-key  -T root S-Enter send-keys C-j
 
 With `on`, Neovim on a remote server can set your local clipboard through two layers (see [Terminal and shell](terminal-and-shell.md#osc-52-the-clipboard-through-the-terminal)). `allow-passthrough on` lets programs wrap other escape sequences in `ESC P tmux; ... ESC \` to send them straight to the real terminal. Image previews (Snacks image in Neovim, yazi) use this.
 
+If your terminal doesn't support OSC 52, pipe the copy to the platform's clipboard tool instead. `copy-pipe` copies the selection and sends its text to a command:
+
+```sh
+bind -T copy-mode-vi y send -X copy-pipe 'pbcopy'   # macOS
+# Linux Wayland: 'wl-copy'   Linux X11: 'xclip -selection clipboard'   WSL2: 'clip.exe'
+```
+
+This only works when tmux runs on the machine with the clipboard. Over SSH, OSC 52 is still the way back.
+
 ## Try it: script a session like `tmux-session start`
 
-Every tmux key is a command, so you can script tmux completely. This setup has a Go CLI, `dot`, with a `tmux-session` command (`sts` = `tmux-session start` in `.zshrc`). Its `createSession` function builds this layout:
+Every tmux key is a command, so you can script tmux completely. The example dotfiles have a Go CLI, `dot`, with a `tmux-session` command (`sts` = `tmux-session start` in `.zshrc`). Its `createSession` function builds this layout:
 
 - window 1: Neovim on top, a small shell below (10%),
 - one window per installed coding agent (opencode, codex, claude),
@@ -256,7 +267,7 @@ no server running on /tmp/tmux-1000/sandbox
 
 ## vim-tmux-navigator: one set of keys for two programs
 
-In this setup `Ctrl+h/j/k/l` moves between Neovim splits **and** tmux panes, as if they were one thing. How can one key do both? The plugin has two halves.
+In the example setup `Ctrl+h/j/k/l` moves between Neovim splits **and** tmux panes, as if they were one thing. How can one key do both? The plugin has two halves.
 
 **The tmux half** binds the keys in the `root` table with a test:
 
@@ -282,7 +293,7 @@ If Vim runs in the pane, tmux passes `Ctrl+h` to it. If not, tmux moves to the l
 
 ## TPM: plugins are shell scripts
 
-`plugins.conf` lists plugins with `set -g @plugin 'owner/repo'`. That is a normal user option. **TPM** (the Tmux Plugin Manager) reads those options, clones each repository into `TMUX_PLUGIN_MANAGER_PATH` (here `~/.local/share/tmux/plugins`), and runs each plugin's `*.tmux` file. Those files are shell scripts that call `tmux bind-key` and `tmux set`, like the navigator above. `tmux.conf` in this setup clones TPM itself on first start, so a new machine needs no manual step.
+`plugins.conf` lists plugins with `set -g @plugin 'owner/repo'`. That is a normal user option. **TPM** (the Tmux Plugin Manager) reads those options, clones each repository into `TMUX_PLUGIN_MANAGER_PATH` (here `~/.local/share/tmux/plugins`), and runs each plugin's `*.tmux` file. Those files are shell scripts that call `tmux bind-key` and `tmux set`, like the navigator above. The example `tmux.conf` clones TPM itself on first start, so a new machine needs no manual step.
 
 The plugins here:
 
@@ -294,7 +305,7 @@ The plugins here:
 | `tmux-nerd-font-window-name`    | Window names with Nerd Font icons for known programs      |
 | catppuccin (cyberdream flavour) | The theme; loaded separately in `theme.conf`, not via TPM |
 
-## This setup's keymaps, line by line
+## An example config, line by line
 
 After loading `keymaps.conf` and `options.conf` into the sandbox:
 
@@ -316,17 +327,17 @@ bind-key    -T prefix C-a     send-prefix
 | `m`               | `bind -r ... resize-pane -Z`                      | Zoom the pane to full window and back (same as default `z`)                         |
 | `BSpace` / `f`    | `kill-session`                                    | End the whole session                                                               |
 
-In copy mode (vi keys): `v` starts a selection, `y` copies it. `y` uses `copy-selection`, which **stays** in copy mode, and the setup also unbinds `MouseDragEnd1Pane`, so a mouse drag doesn't copy and leave at once. You can fix the selection after dragging.
+In copy mode (vi keys): `v` starts a selection, `y` copies it. `y` uses `copy-selection`, which **stays** in copy mode, and the config also unbinds `MouseDragEnd1Pane`, so a mouse drag doesn't copy and leave at once. You can fix the selection after dragging.
 
 The options file adds: `mouse on`, status bar on top, `base-index 1` and `pane-base-index 1` (the `1` key is on the left of the keyboard, `0` is on the right), `renumber-windows` (no gaps after closing a window), `history-limit 50000` (the default is 2000), and `focus-events on` (Neovim learns when you switch panes, so `autoread` and the relative-number toggle work).
 
 ## Traps
 
-- **Overriding useful defaults.** The setup's bindings replace some default keys. In a sandbox with no config: `l` is `last-window`, `m` is `select-pane -m` (mark a pane), and `f` is `find-window`. After this config, `prefix l` resizes, so "jump to the last window" is gone. Know what you replace.
+- **Overriding useful defaults.** The example bindings replace some default keys. In a sandbox with no config: `l` is `last-window`, `m` is `select-pane -m` (mark a pane), and `f` is `find-window`. After this config, `prefix l` resizes, so "jump to the last window" is gone. Know what you replace.
 - **A wrong comment.** `keymaps.conf` says `# use control+space for prefix`, but the code sets `C-a`. Also, `unbind C-a` at the top does nothing (`C-a` is not bound by default); the old prefix's binding (`prefix C-b → send-prefix`) is still there. Comments drift. Trust `tmux show-options -g prefix`, not the comment.
-- **Login shells or not.** With no `default-command`, tmux starts each pane as a **login** shell. You can see it above: the first pane (created before the config was loaded) is `-zsh`; the leading dash is how a login shell is marked. This setup sets `default-command $SHELL`, so later panes run a plain interactive `zsh`, which skips `.zprofile`. Fine here (there is no `.zprofile`), but a surprise if you add one later.
+- **Login shells or not.** With no `default-command`, tmux starts each pane as a **login** shell. You can see it above: the first pane (created before the config was loaded) is `-zsh`; the leading dash is how a login shell is marked. The example config sets `default-command $SHELL`, so later panes run a plain interactive `zsh`, which skips `.zprofile`. Fine there (it has no `.zprofile`), but a surprise if you add one later. On macOS the default matters more: a login shell runs `/etc/zprofile`, and its `path_helper` moves the system folders to the front of `PATH` again in every new pane (see [Terminal and shell](terminal-and-shell.md#login-shells-per-tab-and-path_helper-on-macos)).
 - **Killing the wrong server.** `kts` is an alias for `tmux kill-server`: it ends **every** session on the default socket, with all unsaved work in them. For experiments always use `-L <name>`.
-- **Stale environment.** A pane inherits the environment of the _server_, from when the server started. If you change `SSH_AUTH_SOCK` or `DISPLAY` and reattach, old panes still have the old value. `update-environment` lists variables tmux copies from the client on attach (this setup adds `TERM` and `TERM_PROGRAM`), but only into _new_ panes.
+- **Stale environment.** A pane inherits the environment of the _server_, from when the server started. If you change `SSH_AUTH_SOCK` or `DISPLAY` and reattach, old panes still have the old value. `update-environment` lists variables tmux copies from the client on attach (the example config adds `TERM` and `TERM_PROGRAM`), but only into _new_ panes.
 
 ## Check yourself
 
@@ -349,7 +360,7 @@ The options file adds: `mouse on`, status bar on top, `base-index 1` and `pane-b
 ??? question "4. In a tmux script, why target `%3` instead of `mysession:2.1`?"
 
     Pane IDs never change. Window indexes and pane indexes change when you move, close or renumber
-    (and this setup has `renumber-windows` on). Print IDs with `-P -F '#{pane_id}'`.
+    (and the example config has `renumber-windows` on). Print IDs with `-P -F '#{pane_id}'`.
 
 ??? question "5. How does vim-tmux-navigator know whether Neovim runs in the current pane?"
 

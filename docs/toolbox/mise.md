@@ -2,7 +2,7 @@
 
 ## Why care?
 
-This repository's `mise.toml` used to say `go = "latest"`. CI ran the checks and they passed. On the author's laptop, in the same folder:
+This repository's `mise.toml` used to say `go = "latest"`. CI ran the checks and they passed. On a developer's laptop, in the same folder:
 
 ```text
 $ go version
@@ -15,13 +15,15 @@ Two Go versions, in the same folder, on the same machine, a second apart. Which 
 
 ## The idea: tool versions per project
 
-Homebrew installs one version of each tool, for everything on the machine. That's fine for `ripgrep`. It's not fine for Go, Python or Node, where project A needs one version and project B another.
+A system package manager (Homebrew, `apt`, `dnf`) installs one version of each tool, for everything on the machine. That's fine for `ripgrep`. It's not fine for Go, Python or Node, where project A needs one version and project B another.
 
 **mise** gives every project its own list of tool versions. A `mise.toml` in the project says "here we use Go 1.26 and Python 3.13". When you work in that folder, `go` means that version. Outside, it means something else. mise manages three things:
 
 1. **Tools**: install versions side by side under `~/.local/share/mise/installs/`, and put the right one on `PATH`.
 2. **Environment variables**: an `[env]` section, per project (like direnv).
 3. **Tasks**: named commands with dependencies (like `make`), in the same file.
+
+mise is one binary and works the same on Linux, macOS and WSL2. Install it with Homebrew (`brew install mise`) or with the official script (`curl https://mise.run | sh`, which puts it in `~/.local/bin`). The examples on this page ran on Linux, so Go reports `linux/amd64`; on an Apple Silicon Mac the same commands print `darwin/arm64`.
 
 This repository's file (with exact versions since the fix below):
 
@@ -76,6 +78,8 @@ add-zsh-hook chpwd _mise_hook_chpwd
 _mise_hook --force
 ```
 
+(The path to `mise` is where Homebrew puts it on Linux. Yours is wherever `command -v mise` points: `/opt/homebrew/bin/mise` with Homebrew on an Apple Silicon Mac, `~/.local/bin/mise` after the install script.) For bash, `mise activate bash` does the same with bash's `PROMPT_COMMAND`.
+
 zsh calls `precmd` hooks before each prompt and `chpwd` hooks after each `cd`. Each time, `mise hook-env` reads the config files for the current folder and prints `export PATH=...` and other variables, and the shell `eval`s them. mise remembers the original `PATH` (in `__MISE_ORIG_PATH`), so it can remove old entries when you leave a project. There is also a fast path: if nothing changed, the hook returns early, so the cost per prompt is small.
 
 What it looks like, in a clean zsh (`zsh -f`, no start-up files) in this repository:
@@ -101,6 +105,8 @@ $ cd ~/.local/share/mise/shims && stat -c '%N' go gofmt
 'gofmt' -> '/home/linuxbrew/.linuxbrew/bin/mise'
 ```
 
+(`stat -c` is GNU. On macOS, `ls -l go gofmt` or `readlink go` show the same link target.)
+
 Every shim is a **symlink to mise itself**. When you run `go`, mise starts, sees `argv[0]` is `go`, reads the config for the current folder, and runs the right real binary. (The same multi-call design as the `dot` CLI in [tmux](tmux.md#try-it-script-a-session-like-tmux-session-start).) The answer depends on the folder:
 
 ```text
@@ -124,7 +130,7 @@ In `$HOME` there is no config for Go, so the shim falls through to the next `go`
 | shims        | everything that uses `PATH` | mise start per call | IDEs, scripts, GUI apps       |
 | `exec`/`run` | anywhere                    | explicit command    | CI, Makefiles, one-off checks |
 
-## Diagnose this setup: mise is not active
+## Diagnose a real setup: mise is not active
 
 Back to the two Go versions. `mise doctor` shows the state:
 
@@ -154,7 +160,7 @@ toolset:
    Using the shims directory is preferred for non-interactive setups.
 ```
 
-`activated: no` and `shims_on_path: no`. mise is installed by Homebrew, but the dotfiles' `.zshrc` never activates it. So in a normal shell, `go` is Homebrew's `go`, and the project's `mise.toml` is ignored. Only `mise run` and `mise exec` use it. You can see this in what the shell finds:
+`activated: no` and `shims_on_path: no`. mise is installed by Homebrew, but the example dotfiles' `.zshrc` never activates it. So in a normal shell, `go` is Homebrew's `go`, and the project's `mise.toml` is ignored. Only `mise run` and `mise exec` use it. You can see this in what the shell finds:
 
 ```text
 $ command -v go python3 bun actionlint
@@ -168,15 +174,15 @@ $ mise which go | sed "s|^$HOME|~|"
 
 The fix has two parts:
 
-1. In `.zshrc`, after `brew shellenv` (so `mise` is on `PATH`):
+- In `.zshrc`, after `brew shellenv` (so `mise` is on `PATH`):
 
-   ```sh
-   eval "$(mise activate zsh)"
-   ```
+  ```sh
+  eval "$(mise activate zsh)"
+  ```
 
-2. For things that don't run `.zshrc` (editors started from a GUI, scripts), put the shims on `PATH` in `.zshenv` or the login environment: `export PATH="$XDG_DATA_HOME/mise/shims:$PATH"`. Activation in the interactive shell then puts the real folders in front of the shims.
+- For things that don't run `.zshrc` (editors started from a GUI, scripts), put the shims on `PATH` in `.zshenv` or the login environment: `export PATH="$XDG_DATA_HOME/mise/shims:$PATH"`. Activation in the interactive shell then puts the real folders in front of the shims. On macOS, `path_helper` in `/etc/zprofile` moves the shims behind the system folders in login shells (see [Terminal and shell](terminal-and-shell.md#login-shells-per-tab-and-path_helper-on-macos)). That is harmless when the system has no tool with the same name, but set it in `.zprofile` if you want the shims first.
 
-The dotfiles now do part 1. The same check in the project folder, first with the old `.zshrc`, then with the fixed one (`zsh -i -c 'go version; command -v zensical'`):
+The example dotfiles now do part 1. The same check in the project folder, first with the old `.zshrc`, then with the fixed one (`zsh -i -c 'go version; command -v zensical'`):
 
 ```text
 go version go1.27.4 linux/amd64
@@ -280,7 +286,7 @@ $ mise config ls
 ~/.cache/agent/worktrees/software-engineering-tutor-toolbox-and-git/mise.toml  python, pipx:zensical, go, golangci-lint, actionlint, bun
 ```
 
-(This setup has no global mise config: `~/.config/mise` does not exist.)
+(Here there is no global mise config: `~/.config/mise` does not exist.)
 
 **Trust.** A `mise.toml` can set environment variables, run templates and define tasks. Loading it from a repository you just cloned is the same as running its code. So mise asks you to **trust** a config file before it loads the risky parts. From `mise trust --help` in this version:
 
@@ -400,19 +406,19 @@ steps:
 
 ## mise next to Homebrew, fnm, direnv and asdf
 
-| Tool         | Scope                          | Overlap with mise                                        |
-| ------------ | ------------------------------ | -------------------------------------------------------- |
-| **Homebrew** | System-wide, one version       | Keep it for CLI tools (`rg`, `tmux`) and for mise itself |
-| **fnm**      | Node only, per folder          | Full overlap: mise manages Node too                      |
-| **direnv**   | Env vars per folder (`.envrc`) | mise's `[env]` covers the common cases                   |
-| **asdf**     | Tools per folder, via shims    | mise started as a faster asdf; reads `.tool-versions`    |
+| Tool         | Scope                          | Overlap with mise                                                          |
+| ------------ | ------------------------------ | -------------------------------------------------------------------------- |
+| **Homebrew** | System-wide, one version       | Keep it (or `apt`, `dnf`) for CLI tools (`rg`, `tmux`) and for mise itself |
+| **fnm**      | Node only, per folder          | Full overlap: mise manages Node too                                        |
+| **direnv**   | Env vars per folder (`.envrc`) | mise's `[env]` covers the common cases                                     |
+| **asdf**     | Tools per folder, via shims    | mise started as a faster asdf; reads `.tool-versions`                      |
 
-This setup activates **fnm** and **direnv** in `.zshrc`, but not mise, even though mise has Node versions installed too (`mise ls` shows `node 24.18.0` and `26.13.1`). Two managers for one tool means two answers to "which `node`?". Pick one per tool. If mise is activated, fnm and most direnv uses can go.
+The example setup activates **fnm** and **direnv** in `.zshrc`, but not mise, even though mise has Node versions installed too (`mise ls` shows `node 24.18.0` and `26.13.1`). Two managers for one tool means two answers to "which `node`?". Pick one per tool. If mise is activated, fnm and most direnv uses can go.
 
 ## Traps
 
 - **"latest" is not reproducible.** It means "newest installed" locally and "newest released" on a fresh machine. Pin, or `mise lock`.
-- **Installed but not activated.** `mise doctor` says `activated: no`. Everything still _seems_ to work, because Homebrew has a `go` too. You only notice when the versions differ. Run `mise doctor` on every new machine.
+- **Installed but not activated.** `mise doctor` says `activated: no`. Everything still _seems_ to work, because Homebrew or your distribution has a `go` too. You only notice when the versions differ. Run `mise doctor` on every new machine.
 - **Hook order.** `mise activate` must run after `mise` is on `PATH` (after `brew shellenv`). Other hooks that also rewrite `PATH` on each prompt (fnm with `--use-on-cd`) compete for the order.
 - **Shims and `rehash`.** When you install a tool with a new name, a new shim file appears. zsh may have hashed the old location of that name (or "not found") and needs a `rehash`.
 - **`mise use` without a version.** It writes `latest`. Give the exact version, as every page in this course does.
@@ -450,7 +456,7 @@ This setup activates **fnm** and **direnv** in `.zshrc`, but not mise, even thou
 
 - mise manages per-project tools, env vars and tasks from `mise.toml`.
 - `activate` rewrites `PATH` in a `precmd`/`chpwd` hook; shims are symlinks to mise that pick the version per call; `exec`/`run` are explicit.
-- This setup did **not activate** mise: `mise doctor` showed it. The fix is `eval "$(mise activate zsh)"` in `.zshrc`, plus shims for non-interactive programs.
+- The example setup did **not activate** mise: `mise doctor` showed it. The fix is `eval "$(mise activate zsh)"` in `.zshrc`, plus shims for non-interactive programs.
 - `latest` means "newest installed". Pin versions or use `mise lock` for reproducible builds.
 - Config files merge from the folder upwards; trust protects you from running a stranger's config.
 - New tools go into the project with `mise use tool@version` (with `MISE_LOCKED=0` when the project is locked), never into a global install.
