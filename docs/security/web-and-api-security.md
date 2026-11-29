@@ -623,6 +623,10 @@ Content-Length: 14
 
 `nosniff` and an exact `Content-Type` are the two that matter most for a JSON API, and it has both. HSTS belongs where TLS ends, which for `ordersd` is the load balancer or ingress (see [Load balancers](../networking/load-balancers.md)).
 
+??? term "HSTS"
+
+    HTTP Strict Transport Security. The response header `Strict-Transport-Security: max-age=31536000` tells the browser "use only HTTPS for this site for the next year". After that, the browser upgrades every `http://` link by itself, so an attacker on the network can't catch the first plain-HTTP request and redirect it.
+
 ## Body size limits and timeouts
 
 The cheapest attacks need no bug at all: send a huge body, or send a normal request very slowly. `ordersd` already defends against both. [Building a service](../go/services.md#decoding-safely) explains the code; here is the evidence.

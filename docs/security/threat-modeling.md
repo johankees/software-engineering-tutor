@@ -8,6 +8,10 @@ Teams often ask questions like these, usually too late:
 - "The pentest found 40 issues. Which ones do we fix first?"
 - "The service was only meant for the internal network. How did it end up behind the public load balancer?"
 
+??? term "Penetration test (pentest)"
+
+    A paid, agreed attack on your own system by security specialists. They try to break in the way a real attacker would, then write a report with what they found and how serious each finding is. It finds bugs, but only the ones they had time to look for, which is why a threat model comes first.
+
 Each one is a design question that nobody asked at design time. A **threat model** is the habit of asking them on purpose: before you write the code, and again when the design changes. It is not a document for auditors. It is 30 minutes with a whiteboard and four questions, and it tells you which of the next six pages matter most for _your_ system.
 
 On this page you threat-model the `orders` service from the [Go chapter](../go/services.md). You collect real evidence from the running service, draw where the trust changes, walk through every part with STRIDE, and end with a table of threats. Each threat links to the page in this chapter that fixes it.
@@ -152,6 +156,10 @@ For each threat, pick one:
 - **Eliminate**: remove the feature. An admin endpoint you delete has no bugs.
 - **Transfer**: let someone else carry it (a managed identity provider, a WAF, insurance).
 - **Accept**: write down that you know and why it is fine for now, with a name and a date.
+
+??? term "WAF (web application firewall)"
+
+    A filter in front of a web application that inspects HTTP requests and blocks the ones that look like attacks: SQL injection patterns, known exploit paths, floods from one address. Cloud providers and CDNs sell it as a service. It catches common attacks, but it can't know your business rules, so it doesn't replace fixing the code.
 
 "Accept" is a real answer. "We didn't think of it" is not.
 
