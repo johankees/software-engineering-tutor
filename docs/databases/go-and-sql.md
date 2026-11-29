@@ -703,6 +703,12 @@ $ curl -s 127.0.0.1:18081/v1/orders/019ac3e4-0000-7000-8000-000000000002
 
 The HTTP layer, the domain, and the error mapping (`ErrNotFound` to 404) didn't change at all. That's what the `Repository` interface was for.
 
+??? term "DSN"
+
+    A **DSN** (data source name) is the connection string a driver uses, such as
+    `postgres://user:pass@host:5432/db?sslmode=verify-full`. It often holds a password, so treat it
+    as a secret.
+
 ## Testing with a real database
 
 A fake repository can't tell you that your SQL is right. The [integration tests](../go/testing.md#integration-tests) pattern from the Go chapter applies: a build tag, an environment variable with the database address, and a skip when it's missing. To let tests run in parallel without seeing each other's rows, each test gets its **own schema**:

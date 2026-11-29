@@ -714,6 +714,19 @@ $ docker logs tutor-pg 2>&1 | grep -A7 'deadlock detected'
 | `transaction_timeout` (PG 17+)        | a whole transaction that lasts too long            | depends         |
 | `deadlock_timeout`                    | not a timeout: when to **check** for a deadlock    | leave at 1 s    |
 
+??? term "DDL"
+
+    **DDL** (data definition language) is the part of SQL that changes structure: `CREATE`, `ALTER`,
+    `DROP`. Statements that read and change rows (`SELECT`, `INSERT`, `UPDATE`, `DELETE`) are
+    **DML** (data manipulation language).
+
+??? term "OLTP"
+
+    **OLTP** (online transaction processing) is the load an application puts on a database: many
+    short queries and transactions, each touching a few rows (a checkout, an order lookup). The
+    opposite is **OLAP** (online analytical processing): a few long queries that read many rows,
+    such as reports.
+
 All are `0` (off) by default, except `deadlock_timeout`. Set them per role (`ALTER ROLE ordersd SET statement_timeout = '10s'`) or per session. Also turn on `log_lock_waits` (off by default here): it logs every wait longer than `deadlock_timeout`, with the blocking process. A Go `context` deadline also cancels the query on the server (pgx sends a cancel request), but only if your context actually has a deadline.
 
 ## Try it
