@@ -39,6 +39,10 @@ pre {
   border-left-color: #00bfa5;
 }
 
+.admonition.term {
+  border-left-color: #0ea5e9;
+}
+
 .admonition.question,
 .admonition.example {
   border-left-color: #7c4dff;
