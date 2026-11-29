@@ -713,7 +713,7 @@ The HTTP layer, the domain, and the error mapping (`ErrNotFound` to 404) didn't 
 
 A fake repository can't tell you that your SQL is right. The [integration tests](../go/testing.md#integration-tests) pattern from the Go chapter applies: a build tag, an environment variable with the database address, and a skip when it's missing. To let tests run in parallel without seeing each other's rows, each test gets its **own schema**:
 
-```go
+```go title="internal/storage/postgres/postgres_test.go"
 //go:build integration
 
 package postgres_test

@@ -65,7 +65,7 @@ Tests sit **next to the code** they test: `order.go` and `order_test.go` in the 
 
 This is the most recognisable pattern in Go testing. You describe the **cases as data**, then write the checking logic **once**:
 
-```go
+```go title="internal/order/order_test.go"
 func TestOrderTotal(t *testing.T) {
 	t.Parallel()
 
@@ -201,7 +201,7 @@ func (r *fakeRepo) Create(_ context.Context, o order.Order) error {
 
 And a test that uses it:
 
-```go
+```go title="internal/order/service_test.go"
 var fixedNow = func() time.Time { return time.Date(2026, 11, 26, 9, 30, 0, 0, time.UTC) }
 
 func TestServicePlace(t *testing.T) {
@@ -259,7 +259,7 @@ Two cases come up in every service.
 
 **Testing a client** (code that calls another service): start a real HTTP server inside the test. Since Go 1.27, `httptest.NewTestServer` runs it on an **in-memory network**: no port, no "address already in use", and it shuts down by itself when the test ends.
 
-```go
+```go title="internal/client/client_test.go"
 func TestClientGet(t *testing.T) {
 	t.Parallel()
 	known := uuid.MustParse("0195d0f8-5f6b-7c2a-9d3e-1a2b3c4d5e6f")
@@ -318,7 +318,7 @@ Two things make this work:
 
 Some outputs are too big for a `want` string in the code: a rendered report, generated code, a long JSON document. Store the expected output in a file, `testdata/<TestName>.golden`, and compare:
 
-```go
+```go title="report_test.go"
 var update = flag.Bool("update", false, "rewrite golden files in testdata/")
 
 func TestDaily(t *testing.T) {
@@ -377,7 +377,7 @@ The first run fails, with a helpful message:
 
 A function named `ExampleXxx` is both **documentation** (it shows up on pkg.go.dev and in `go doc`) and a **test**: `go test` runs it and compares what it prints with the `// Output:` comment.
 
-```go
+```go title="internal/order/example_test.go"
 func ExampleOrder_Total() {
 	o := order.Order{Items: []order.Item{
 		{SKU: "BOOK-1", Quantity: 2, PriceCents: 1999},
@@ -404,7 +404,7 @@ So the documentation can't go out of date without a failing test. The name tells
 
 A benchmark is a function `BenchmarkXxx(b *testing.B)`. Since Go 1.24 the body is a `for b.Loop()` loop:
 
-```go
+```go title="internal/order/order_test.go"
 func BenchmarkOrderTotal(b *testing.B) {
 	o := order.Order{Items: make([]order.Item, 100)}
 	for i := range o.Items {
@@ -473,7 +473,7 @@ func ParseSKU(s string) (SKU, error) {
 
 What property should always hold? **Round trip**: if a string parses, then formatting the SKU and parsing it again must give the same SKU.
 
-```go
+```go title="sku_test.go"
 func FuzzParseSKU(f *testing.F) {
 	// Seed corpus: normal and tricky inputs. These also run in every normal `go test`.
 	for _, s := range []string{"BOOK-0042", "pen-7", "-1", "BOOK-", "BOOK--1", "ÄÖ-1"} {
@@ -554,7 +554,7 @@ type Counter struct {
 func (c *Counter) Inc(status string) { c.byStatus[status]++ }
 ```
 
-```go
+```go title="internal/stats/stats_test.go"
 func TestCounterConcurrent(t *testing.T) {
 	t.Parallel()
 	c := stats.NewCounter()
@@ -627,7 +627,7 @@ How do you test that? A 15-minute test is useless. A test with `ttl = 10*time.Mi
 
 `testing/synctest` (Go 1.25) solves this. Inside `synctest.Test`, goroutines run in a **bubble** with a **fake clock**. The clock only moves forward when every goroutine in the bubble is blocked. Then it jumps straight to the next timer.
 
-```go
+```go title="expire_test.go"
 func TestExpireUnpaid(t *testing.T) {
 	t.Parallel()
 	synctest.Test(t, func(t *testing.T) {
@@ -664,7 +664,7 @@ Unit tests with fakes are fast. But at some point you must know that your SQL re
 
 **1. A build tag.** The file is only compiled when you ask for it:
 
-```go
+```go title="internal/storage/postgres/postgres_test.go"
 //go:build integration
 
 package postgres_test

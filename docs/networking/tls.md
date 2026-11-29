@@ -265,8 +265,14 @@ import (
 )
 
 func load(path string) *x509.Certificate {
-	b, _ := os.ReadFile(path)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		panic(err)
+	}
 	block, _ := pem.Decode(b)
+	if block == nil {
+		panic(path + ": no PEM block")
+	}
 	c, err := x509.ParseCertificate(block.Bytes)
 	if err != nil {
 		panic(err)

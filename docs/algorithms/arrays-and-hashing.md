@@ -86,7 +86,7 @@ What you get for that: insert and remove **at an element you already hold** is O
 
 Three benchmarks on 1,000,000 orders: sum the amounts, build the collection, and insert in the middle.
 
-```go
+```go title="hashing_test.go"
 package hashing
 
 import (
@@ -523,7 +523,7 @@ Different every time, even inside one run. (With 5 keys, it is one group, so you
 
 Which is faster for looking up an order status by key: a map, or scanning a slice of pairs? With string keys like `paid-001`, `shipped-002`:
 
-```go
+```go title="hashing_test.go"
 type statusCount struct {
 	status string
 	count  int
@@ -597,7 +597,7 @@ Should you replace your maps with slices? Usually not. The map is never slow, it
 
 Like slices, maps grow by rehashing. If you know how many entries are coming, say so:
 
-```go
+```go title="hashing_test.go"
 func BenchmarkMapFill(b *testing.B) {
 	const n = 100_000
 	b.Run("no-hint", func(b *testing.B) {

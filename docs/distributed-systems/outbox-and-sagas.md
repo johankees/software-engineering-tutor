@@ -129,11 +129,12 @@ Each saga message is published with the outbox, and each step is a consumer with
 
 ## Try it
 
-Two containers: PostgreSQL 18 and NATS with JetStream (from [Messaging](messaging.md)).
+Two containers: the `tutor-pg` PostgreSQL 18 container from [How data is stored](../databases/storage.md#setup-your-own-postgresql), and `tutor-nats`, NATS with JetStream, from [Messaging](messaging.md). If they still run from those pages, skip their `docker run` lines. This page uses its own database, `tutor_outbox`:
 
 ```console
-$ docker run -d --name tutor-pg -p 15432:5432 -e POSTGRES_PASSWORD=tutor postgres:18
+$ docker run -d --name tutor-pg -e POSTGRES_PASSWORD=tutor -p 127.0.0.1:55432:5432 postgres:18
 $ docker run -d --name tutor-nats -p 14222:4222 nats:2 -js
+$ docker exec tutor-pg createdb -U postgres tutor_outbox
 $ docker exec tutor-pg psql -U postgres -Atc "SELECT version()"
 PostgreSQL 18.7 (Debian 18.7-1.pgdg13+5) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
 ```
@@ -172,7 +173,7 @@ CREATE TABLE payments.charges (
 ```
 
 ```console
-$ docker exec -i tutor-pg psql -U postgres -v ON_ERROR_STOP=1 < schema.sql
+$ docker exec -i tutor-pg psql -U postgres -d tutor_outbox -v ON_ERROR_STOP=1 < schema.sql
 CREATE TABLE
 CREATE TABLE
 CREATE INDEX
@@ -218,7 +219,7 @@ func main() {
 	flag.Parse()
 	ctx := context.Background()
 
-	db, err := pgx.Connect(ctx, "postgres://postgres:tutor@localhost:15432/postgres")
+	db, err := pgx.Connect(ctx, "postgres://postgres:tutor@127.0.0.1:55432/tutor_outbox")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -304,7 +305,7 @@ $ go run ./peek
 EVENTS stores 2 messages
   seq 1 events.order.placed  {"order_id":2}
   seq 2 events.order.placed  {"customer":"alice"}
-$ docker exec tutor-pg psql -U postgres -c "SELECT * FROM orders"
+$ docker exec tutor-pg psql -U postgres -d tutor_outbox -c "SELECT * FROM orders"
  id | customer | total_cents | status
 ----+----------+-------------+---------
   1 | alice    |        1999 | pending
@@ -325,7 +326,7 @@ Start clean. `reset` (in the same module) deletes the `EVENTS` stream:
 ```console
 $ go run ./reset
 <nil>
-$ docker exec tutor-pg psql -U postgres -qc "TRUNCATE orders, outbox RESTART IDENTITY"
+$ docker exec tutor-pg psql -U postgres -d tutor_outbox -qc "TRUNCATE orders, outbox RESTART IDENTITY"
 ```
 
 `placeorder` writes the order and its event in **one** transaction. `pgx.BeginFunc` commits if the function returns `nil` and rolls back otherwise:
@@ -348,7 +349,7 @@ func main() {
 	n := flag.Int("n", 1, "how many orders")
 	flag.Parse()
 	ctx := context.Background()
-	db, err := pgx.Connect(ctx, "postgres://postgres:tutor@localhost:15432/postgres")
+	db, err := pgx.Connect(ctx, "postgres://postgres:tutor@127.0.0.1:55432/tutor_outbox")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -386,7 +387,7 @@ order 3 and its event committed
 order 4 and its event committed
 order 5 and its event committed
 order 6 and its event committed
-$ docker exec tutor-pg psql -U postgres -c "SELECT id, event_id, payload, published_at FROM outbox"
+$ docker exec tutor-pg psql -U postgres -d tutor_outbox -c "SELECT id, event_id, payload, published_at FROM outbox"
  id |               event_id               |               payload                | published_at
 ----+--------------------------------------+--------------------------------------+--------------
   1 | 01a21bac-dfa0-72db-b916-75566b955dfc | {"order_id": 1, "total_cents": 1000} |
@@ -490,7 +491,7 @@ $ ./bin/relay -crash-after-publish; echo "exit $?"
 r1 outbox id 7 -> stream seq 7 duplicate=false
 r1 crashes before commit
 exit 1
-$ docker exec tutor-pg psql -U postgres -c "SELECT id, published_at FROM outbox WHERE id = 7"
+$ docker exec tutor-pg psql -U postgres -d tutor_outbox -c "SELECT id, published_at FROM outbox WHERE id = 7"
  id | published_at
 ----+--------------
   7 |
@@ -572,7 +573,7 @@ order 6: delivery 1, charged 1500 cents
 order 7: delivery 1, charged 1000 cents
 order 3: delivery 2, already in inbox, skip
 no more events
-$ docker exec tutor-pg psql -U postgres -c "SELECT order_id, amount_cents FROM payments.charges ORDER BY order_id" -c "SELECT count(*) FROM payments.inbox"
+$ docker exec tutor-pg psql -U postgres -d tutor_outbox -c "SELECT order_id, amount_cents FROM payments.charges ORDER BY order_id" -c "SELECT count(*) FROM payments.inbox"
  order_id | amount_cents
 ----------+--------------
         1 |         1000
@@ -742,8 +743,11 @@ The orchestrator kept trying, and the saga still ended clean. In a real system t
 Clean up:
 
 ```bash
-docker rm -f tutor-pg tutor-nats
+docker exec tutor-pg dropdb -U postgres tutor_outbox
+docker rm -f tutor-nats
 ```
+
+Remove `tutor-pg` too (`docker rm -f tutor-pg`) only if you are done with the [Databases](../databases/index.md) chapter.
 
 ## Traps
 

@@ -200,7 +200,7 @@ func main() {
 	}
 
 	lost := fmt.Errorf("handle request: %v", ErrNotFound)
-	fmt.Println("with %v, is not found:", errors.Is(lost, ErrNotFound))
+	fmt.Printf("with %%v, is not found: %v\n", errors.Is(lost, ErrNotFound))
 }
 ```
 

@@ -490,7 +490,7 @@ func Total(ctx context.Context, flags *openfeature.Client, c Customer, cents int
 
 The SDK has a `testing` package with a `TestProvider`: each test gets its own flag set, tied to the `context.Context` that `UsingFlags` returns. Tests don't see each other's flags:
 
-```go
+```go title="totals_test.go"
 var testProvider = oftesting.NewTestProvider()
 
 func TestMain(m *testing.M) {

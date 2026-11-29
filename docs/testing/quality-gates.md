@@ -192,7 +192,7 @@ Diff coverage still has the weakness of all coverage: it shows that the new code
 
 A **flaky test** passes and fails on the same code. Here is a typical one. It depends on map order, which Go randomizes on purpose:
 
-```go
+```go title="tags_test.go"
 // Tags joins the names of the tags that are set.
 func Tags(set map[string]bool) string {
 	var names []string

@@ -152,7 +152,7 @@ Any process can be stopped at any moment, and any request can go to any copy. So
 
 `ordersd` breaks this rule on purpose: its store is in memory, which is acceptable for the tutorial but wrong for two replicas. A test in a scratch copy of the module reproduces the shopping-cart incident from the start of this page. Two handlers, each with its own `memory.New()`, are two pods behind one Service:
 
-```go
+```go title="replicas_test.go"
 func replica() http.Handler {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	svc := order.NewService(memory.New())

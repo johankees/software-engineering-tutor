@@ -684,7 +684,7 @@ Most teams put this in a server **interceptor**, the gRPC name for middleware, s
 
 Protobuf is faster than JSON, but the question is at **what**, and whether it matters for your calls. Here is a benchmark on an order with 10 lines (closer to real traffic than the 1-item toy), with the same data in a JSON struct and in the generated protobuf type. It measures encoding, decoding, and a full call over loopback TCP: HTTP/1.1 with JSON from `httptest`, and gRPC.
 
-```go
+```go title="bench_test.go"
 func BenchmarkMarshal(b *testing.B) {
 	p, j := sample()
 	b.Run("json-v1", func(b *testing.B) {

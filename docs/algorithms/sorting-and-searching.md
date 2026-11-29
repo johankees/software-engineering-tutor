@@ -243,7 +243,7 @@ All benchmarks sort 1,000,000 elements on one laptop (AMD Ryzen 7 5800H, Go 1.27
 
 `amounts(shape)` (not shown) builds a million `int64` amounts: `random` (0 to 999,999), `sorted` (0, 1, 2, ...), `reversed`, `equal` (all 4200), and `nearly` (sorted, then 10 random swaps).
 
-```go
+```go title="sort_test.go"
 func BenchmarkSortShapes(b *testing.B) {
 	for _, shape := range []string{"random", "sorted", "reversed", "equal", "nearly"} {
 		src := amounts(shape)
@@ -318,7 +318,7 @@ On random input, the naive version is even a bit **faster** (0.83 vs 0.93 ms): i
 
 Sorting 1,000,000 orders by amount. The `Order` struct is 40 bytes (`ID`, `CustomerID string`, `AmountCents`, `CreatedAt`). Three ways:
 
-```go
+```go title="sort_test.go"
 func BenchmarkSortWhat(b *testing.B) {
 	src := orders()
 	b.Run("structs", func(b *testing.B) {

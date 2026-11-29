@@ -247,7 +247,7 @@ All numbers below are from one laptop (AMD Ryzen 7 5800H, 16 threads, Go 1.27, W
 
 Three ways to answer "does order ID X exist?": scan a slice, binary search a sorted slice, look in a map.
 
-```go
+```go title="bigo_test.go"
 package bigo
 
 import (
@@ -291,7 +291,7 @@ func BenchmarkLookup(b *testing.B) {
 		})
 		b.Run(fmt.Sprintf("binary/n=%d", n), func(b *testing.B) {
 			for b.Loop() {
-				slices.BinarySearch(s, target)
+				_, _ = slices.BinarySearch(s, target)
 			}
 		})
 		b.Run(fmt.Sprintf("map/n=%d", n), func(b *testing.B) {
@@ -340,7 +340,7 @@ Read it as growth, not as speed:
 
 That benchmark has a flaw: it looks up the **same** ID every time, so every memory location it touches stays in the CPU cache. Real lookups use different keys. Here is the same 1,000,000-element test with a different random ID on each call:
 
-```go
+```go title="bigo_test.go"
 // BenchmarkLookupCold looks up a different random ID each time.
 func BenchmarkLookupCold(b *testing.B) {
 	const n = 1_000_000
@@ -357,7 +357,7 @@ func BenchmarkLookupCold(b *testing.B) {
 	b.Run("binary", func(b *testing.B) {
 		i := 0
 		for b.Loop() {
-			slices.BinarySearch(s, targets[i&(len(targets)-1)])
+			_, _ = slices.BinarySearch(s, targets[i&(len(targets)-1)])
 			i++
 		}
 	})
@@ -387,7 +387,7 @@ Same algorithms, same Big-O, but binary search is now **10 times** slower than b
 
 Both loops below are O(n). They read the same 16 million numbers and add them up. One reads them in order, one in a random order:
 
-```go
+```go title="bigo_test.go"
 package bigo
 
 import (
@@ -440,7 +440,7 @@ BenchmarkSum/random-16         7   155204932 ns/op   0 B/op   0 allocs/op
 
 Now the classic: "does this batch contain a duplicate order ID?" Compare every pair (O(n²), no memory), or remember what you have seen in a map (O(n), allocates):
 
-```go
+```go title="bigo_test.go"
 // hasDupNested compares every pair: O(n^2), no allocations.
 func hasDupNested(s []int64) bool {
 	for i := range s {
@@ -507,7 +507,7 @@ The lesson is not "Big-O is wrong". It is: **Big-O tells you who wins for big n.
 
 Back to `append`. Building a slice of 100,000 orders, once growing from nil and once with `make([]Order, 0, n)`:
 
-```go
+```go title="bigo_test.go"
 func BenchmarkAppend(b *testing.B) {
 	b.Run("grow", func(b *testing.B) {
 		for b.Loop() {

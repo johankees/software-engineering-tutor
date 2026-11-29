@@ -497,7 +497,7 @@ A **flaky** test passes and fails on the same code. The cost is not the re-run. 
 
 Here are the two classic causes in one file:
 
-```go
+```go title="store_test.go"
 package flaky
 
 import (
