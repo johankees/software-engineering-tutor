@@ -291,7 +291,7 @@ func BenchmarkLookup(b *testing.B) {
 		})
 		b.Run(fmt.Sprintf("binary/n=%d", n), func(b *testing.B) {
 			for b.Loop() {
-				slices.BinarySearch(s, target)
+				_, _ = slices.BinarySearch(s, target)
 			}
 		})
 		b.Run(fmt.Sprintf("map/n=%d", n), func(b *testing.B) {
@@ -357,7 +357,7 @@ func BenchmarkLookupCold(b *testing.B) {
 	b.Run("binary", func(b *testing.B) {
 		i := 0
 		for b.Loop() {
-			slices.BinarySearch(s, targets[i&(len(targets)-1)])
+			_, _ = slices.BinarySearch(s, targets[i&(len(targets)-1)])
 			i++
 		}
 	})

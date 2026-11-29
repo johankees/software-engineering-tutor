@@ -621,6 +621,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 )
 
 func main() {
@@ -663,6 +664,7 @@ func main() {
 }
 
 // trim drops one trailing newline (the 404 body ends with one).
+func trim(s string) string { return strings.TrimSuffix(s, "\n") }
 ```
 
 ```console

@@ -330,16 +330,30 @@ func worker(name string) (*nats.Conn, jetstream.Consumer) {
 
 func main() {
 	ctx := context.Background()
-	nc, _ := nats.Connect("nats://localhost:14222")
-	js, _ := jetstream.New(nc)
-	s, _ := js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
+	nc, err := nats.Connect("nats://localhost:14222")
+	if err != nil {
+		log.Fatal(err)
+	}
+	js, err := jetstream.New(nc)
+	if err != nil {
+		log.Fatal(err)
+	}
+	s, err := js.CreateOrUpdateStream(ctx, jetstream.StreamConfig{
 		Name: "PAYMENTS", Subjects: []string{"payments.>"},
 	})
-	s.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
+	if err != nil {
+		log.Fatal(err)
+	}
+	if _, err := s.CreateOrUpdateConsumer(ctx, jetstream.ConsumerConfig{
 		Durable: "charge", AckPolicy: jetstream.AckExplicitPolicy,
 		AckWait: 3 * time.Second, MaxDeliver: 5,
-	})
-	ack, _ := js.Publish(ctx, "payments.charge", []byte("charge order-42 1999 cents"))
+	}); err != nil {
+		log.Fatal(err)
+	}
+	ack, err := js.Publish(ctx, "payments.charge", []byte("charge order-42 1999 cents"))
+	if err != nil {
+		log.Fatal(err)
+	}
 	logf("published, stream seq %d", ack.Sequence)
 
 	// Worker A takes the message and crashes before Ack.
@@ -352,7 +366,7 @@ func main() {
 	// Worker B is waiting. It gets the same message after AckWait.
 	ncB, b := worker("worker-b")
 	defer ncB.Close()
-	m, err := b.Next(jetstream.FetchMaxWait(10 * time.Second))
+	m, err = b.Next(jetstream.FetchMaxWait(10 * time.Second))
 	if err != nil {
 		log.Fatal(err)
 	}
