@@ -85,7 +85,7 @@ func splitProblem(total money.Cents, n int) string {
 
 The inputs come from `math/rand/v2`. The test takes a **seed** from a flag. With no flag, it picks a random seed, so each run explores new inputs. When it fails, it prints the seed, so you can run exactly the same inputs again:
 
-```go
+```go title="internal/money/property_test.go"
 var seed = flag.Uint64("seed", 0, "seed for property tests (0 = random)")
 
 func TestSplitProperties(t *testing.T) {
@@ -233,7 +233,7 @@ Comparing two implementations is called **differential testing**. It is very eff
 
 ### The fuzz test
 
-```go
+```go title="internal/money/fuzz_test.go"
 func FuzzSplit(f *testing.F) {
 	f.Add(int64(100), uint8(3))
 	f.Add(int64(-100), uint8(3))

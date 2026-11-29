@@ -251,7 +251,7 @@ You can write the import rules as an ordinary Go test. The standard library pack
 
 The file goes into its own package, `internal/archtest`, which contains only this test:
 
-```go
+```go title="internal/archtest/imports_test.go"
 // Package archtest checks the import rules of the module. It has no code,
 // only this test: the rules are part of the build, not of a wiki page.
 package archtest

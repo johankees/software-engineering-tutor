@@ -46,7 +46,7 @@ Steps 1 to 4 take minutes and need no deep thought. Only code that survives them
 
 The task (from [Prompting for code](prompting-for-code.md)) is a `Cancel` method on `Order`. Pending and paid orders may be cancelled; shipped and already cancelled orders may not. You write the test first and commit it, tagged `spec`:
 
-```go
+```go title="internal/order/cancel_test.go"
 func TestCancel(t *testing.T) {
 	tests := []struct {
 		from    Status
@@ -237,7 +237,7 @@ func (c *Counter) Add(customer string)     { c.n[customer]++ }
 func (c *Counter) Get(customer string) int { return c.n[customer] }
 ```
 
-```go
+```go title="stats_test.go"
 func TestAddConcurrent(t *testing.T) {
 	c := New()
 	var wg sync.WaitGroup
@@ -341,7 +341,7 @@ $ go test -count=1 -v -run TestCancel ./internal/order/    # the agent's test
 ok  	github.com/acme/orders/internal/order	0.004s
 ```
 
-```go
+```go title="internal/order/cancel_test.go"
 func TestCancel(t *testing.T) {
 	for _, s := range []Status{StatusPending, StatusPaid} {
 		o := Order{Status: s}

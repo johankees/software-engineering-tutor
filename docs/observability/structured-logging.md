@@ -51,7 +51,7 @@ type Handler interface {
 
 `Logger.Info` calls `Enabled` **before** it builds a record. If the level is off, it returns at once. That is why a disabled `Debug` line costs almost nothing. We measured it, together with two enabled calls, writing JSON to `io.Discard`:
 
-```go
+```go title="bench/bench_test.go"
 var (
 	ctx    = context.Background()
 	logger = slog.New(slog.NewJSONHandler(io.Discard, nil)) // level Info
@@ -413,7 +413,7 @@ It only works if the context reaches the handler. That is why every log call in 
 
 The `Handler` interface has a list of rules in its docs: ignore a zero time, inline a group with an empty key, drop empty groups, resolve `LogValuer`s, and more. The standard library has a test suite for exactly those rules. Give it a function that makes a handler, and a function that parses what the handler wrote:
 
-```go
+```go title="internal/telemetry/handler_test.go"
 func TestTraceHandlerFollowsTheRules(t *testing.T) {
 	var buf bytes.Buffer
 	slogtest.Run(t,

@@ -397,7 +397,7 @@ A scripted fake is the right tool for testing a harness. The harness logic (poli
 
 `main.go` writes the buggy module to a temporary folder, starts the fake, and runs the agent:
 
-```go
+```go title="main.go"
 // Command agentloop runs a minimal coding agent against a scripted fake model.
 package main
 

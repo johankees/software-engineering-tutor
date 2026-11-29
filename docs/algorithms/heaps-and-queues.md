@@ -459,7 +459,7 @@ A timer whose **channel** nobody waits on is not in a heap at all. `needsAdd` de
 
 The third ticket: start and stop one `AfterFunc` while 0, 10,000 or 1,000,000 other timers wait:
 
-```go
+```go title="timer_test.go"
 // BenchmarkTimer starts and stops one timer while `pending` other timers
 // wait in the runtime's timer heaps (think: one timeout per open request).
 func BenchmarkTimer(b *testing.B) {

@@ -327,7 +327,7 @@ type orderResponse struct {
 
 A test runs billing's unchanged client against the provider's current handler, in-process with `httptest`:
 
-```go
+```go title="consumer/client_test.go"
 // TestGetOrderAgainstProvider runs billing's unchanged client against the
 // orders team's current handler.
 func TestGetOrderAgainstProvider(t *testing.T) {
@@ -374,7 +374,7 @@ The decode **did not fail**. The client ignored the unknown `customer` field (as
 
 A client can also be too strict. If it rejects unknown fields, then **adding** a field, which should be safe, breaks it. With `encoding/json/v2` the option is `json.RejectUnknownMembers(true)` (in `encoding/json` v1 it is `Decoder.DisallowUnknownFields`):
 
-```go
+```go title="consumer/strict_test.go"
 // The orders team added "currency". Which readers survive?
 const newer = `{"id":"o-1","customer_id":"c-42","total_cents":700,"currency":"EUR"}`
 
@@ -477,7 +477,7 @@ type Interaction struct {
 
 **Consumer side**: serve each interaction from a stub and run the real client against it.
 
-```go
+```go title="consumer/contract_test.go"
 func TestContract(t *testing.T) {
 	c, err := contract.Load("contracts/billing-orders.json")
 	if err != nil {
@@ -515,7 +515,7 @@ func TestContract(t *testing.T) {
 
 **Provider side**: replay every contract against the real handler, and check that each field the consumer reads is present with the same JSON kind.
 
-```go
+```go title="provider/contract_test.go"
 // TestConsumerContracts replays every consumer's contract against the
 // real handler. In a real setup the files come from a shared repository
 // or a broker, not from a sibling directory.
@@ -682,7 +682,7 @@ func Deprecated(next http.Handler, since, sunset time.Time, guide string) http.H
 }
 ```
 
-```go
+```go title="deprecation_test.go"
 func TestDeprecationHeaders(t *testing.T) {
 	since := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	sunset := time.Date(2027, 6, 30, 0, 0, 0, 0, time.UTC)

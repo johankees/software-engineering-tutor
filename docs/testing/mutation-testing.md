@@ -196,7 +196,7 @@ Some details that matter:
 
 Take the refund code from [Specifications as tests](specs-as-tests.md), with a test suite of the common kind: one case per branch, so that every line runs.
 
-```go
+```go title="internal/refund/refund_test.go"
 // One case per branch: every line runs.
 func TestAmount(t *testing.T) {
 	delivered := time.Date(2026, 3, 1, 10, 0, 0, 0, time.UTC)

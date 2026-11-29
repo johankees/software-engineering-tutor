@@ -302,7 +302,7 @@ Authorization bugs come back. Someone adds a route, copies a handler without the
 
 The policy itself, as a [table-driven test](../go/testing.md#table-driven-tests). The rows that matter most are the **denials**:
 
-```go
+```go title="internal/authz/authz_test.go"
 func TestCan(t *testing.T) {
 	var (
 		alice = auth.Actor{ID: "alice", Tenant: "acme", Roles: []string{"customer"}}

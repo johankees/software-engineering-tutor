@@ -140,7 +140,7 @@ sorted input: BST height 10000, AVL height 14
 
 Now the cost. The benchmark looks up all 10,000 orders, in random order, once per iteration:
 
-```go
+```go title="trees_test.go"
 // BenchmarkGet looks up every order once per iteration (10,000 lookups).
 func BenchmarkGet(b *testing.B) {
 	sorted, random := keys()
@@ -712,7 +712,7 @@ Follow each line of output through it:
 
 The cost of a match depends on the **number of segments in the path** and the backtracking, not on how many patterns are registered. Measure it with 10, 1,000 and 100,000 tenant routes:
 
-```go
+```go title="mux_test.go"
 // BenchmarkMux finds the handler for one request in a ServeMux with
 // 10, 1,000 and 100,000 registered patterns.
 func BenchmarkMux(b *testing.B) {

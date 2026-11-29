@@ -303,7 +303,7 @@ The Go runtime finds `__vdso_clock_gettime` at start-up and uses it for `time.No
 
 This benchmark compares a normal function call, the cheapest real system call (`getpid`), the clock through the vDSO, the **same** clock through a real `SYSCALL`, and one-byte writes with and without a buffer:
 
-```go
+```go title="bench_test.go"
 package bench
 
 import (

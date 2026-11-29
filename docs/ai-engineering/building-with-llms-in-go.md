@@ -609,7 +609,7 @@ default:
 
 You can test `triage`'s _plumbing_ with a normal Go test: the fake records every request body, so you check that the schema is sent and the reply is parsed.
 
-```go
+```go title="triage_test.go"
 func TestTriageSendsSchemaAndParses(t *testing.T) {
 	f, srv := newFake(false, text(`{"intent":"status","order_id":"o-7","summary":"where"}`, 10, 5))
 	f.quiet = true
