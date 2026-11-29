@@ -60,6 +60,10 @@ The harness sends a `POST /v1/messages` with:
 - `tools`: a list of tools. Each one has a `name`, a `description` and an `input_schema` (a JSON Schema for its arguments). The model sees these as text and decides when to use them.
 - `messages`: the conversation so far, a list of `{role, content}` where `role` is `user` or `assistant`, and `content` is a list of **content blocks**.
 
+??? term "JSON Schema"
+
+    A standard for describing the shape of JSON data, written in JSON: `{"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}` says "an object with a string field `path` that must be present". Tools use it to validate input, and models read it to learn which arguments a tool takes.
+
 ### The response
 
 The reply is one assistant message. Its `content` is a list of blocks, and `stop_reason` says why the model stopped:
@@ -656,6 +660,10 @@ MCP is JSON-RPC 2.0. There are two standard transports:
 
 - **stdio**: the agent starts the server as a child process and exchanges messages on stdin and stdout. Each message is one line of JSON; messages must not contain a newline, and the server must not print anything else on stdout (logs go to stderr).
 - **Streamable HTTP**: the server runs as a web service, for shared or remote servers.
+
+??? term "JSON-RPC"
+
+    A small protocol for calling functions over any connection. A request is a JSON object with `jsonrpc: "2.0"`, a `method` name, `params` and an `id`; the answer carries the same `id` with either a `result` or an `error`. Messages without an `id` are notifications that get no answer. The Language Server Protocol and MCP are both built on it.
 
 The two methods that matter for tools are `tools/list` (each tool has a `name`, a `description` and an `inputSchema`) and `tools/call` (with `name` and `arguments`; the result has a `content` list and an `isError` flag). The shape is very close to the Messages API tools above, by design.
 
