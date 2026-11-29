@@ -9,6 +9,10 @@ These four review comments are all about authentication:
 - "The mobile app has a client secret compiled into it. It is not a secret any more."
 - "`billing-job` calls `ordersd` with Alice's password, because 'it needed some account'."
 
+??? term "localStorage"
+
+    A small key-value store in the browser, one per website origin, that JavaScript can read and write with `localStorage.getItem` and `setItem`. It survives page reloads and browser restarts. Any script running on the page can read all of it, including a script an attacker managed to inject.
+
 Authentication answers one question: **who is making this request?** It sounds simple. But the answer travels through browsers, identity providers, tokens, cookies, keys and clocks, and every hop is a place to get it wrong. [Threat modeling](threat-modeling.md) found that `ordersd` has no authentication at all: anyone who can reach the port can read every order. This page fixes the "who?" part. The [next page](authorization.md) fixes the "may they?" part.
 
 On this page you run a real OpenID Connect provider (Dex) in Docker, walk an authorization-code-with-PKCE login using only `curl`, take a JWT apart, and break a naive JWT verifier in Go in two different ways. Then you fix it.
@@ -347,6 +351,10 @@ $ curl -s http://127.0.0.1:5556/dex/token \
 
 What to look for when you run it: a JSON body with `access_token`, `id_token`, `token_type: "bearer"` and `expires_in`. Run it a second time with the same code: it must fail, because a code is single-use. Run it with a wrong `code_verifier`: it must fail with `invalid_grant`. In Go, `golang.org/x/oauth2` does this exchange for you, including PKCE (`oauth2.GenerateVerifier`, `oauth2.S256ChallengeOption`, `oauth2.VerifierOption`).
 
+??? term "SSO (single sign-on)"
+
+    One login for many applications. You sign in once at the company's identity provider (Microsoft Entra ID, Okta, Google Workspace), and every connected app trusts that login instead of having its own password. OIDC, as on this page, is one of the protocols that makes it work.
+
 Clean up:
 
 ```sh
@@ -583,6 +591,10 @@ Passwords are a **shared secret**: the server stores (a hash of) the thing the u
 2. At login, the server sends a random **challenge**. The device signs it with the private key, after a local check (fingerprint, face, PIN). The server verifies the signature.
 3. The browser includes the **origin** (`https://shop.example.com`) in what gets signed. A phishing site at `shop-example.login.com` gets a signature for the wrong origin, which the real server rejects.
 
+??? term "Phishing"
+
+    Tricking a person into giving away a secret, usually with a fake email or website that looks like the real one: "Your session expired, log in again" with a link to `shop-example.login.com`. The user types their password into the attacker's page. Passwords and one-time codes can be phished; passkeys can't, because the browser signs the real origin.
+
 What you gain: nothing reusable is stored on the server, nothing reusable is typed, and phishing fails by design. What you still own: account recovery (the weakest path decides your real security), and the session or token you issue **after** the passkey login, which is everything on this page. In an enterprise you usually don't implement WebAuthn yourself; the identity provider does, and your service sees an OIDC login like the one above.
 
 ## Service identity: when no human is involved
@@ -616,6 +628,14 @@ The rule is the same for humans and services: **short-lived credentials, minted 
 - **A client secret in a mobile app or CLI.** Anyone can extract it. Mark the client public and use PKCE.
 - **`plain` PKCE.** Always `S256`.
 - **Logging the `Authorization` header.** A bearer token in a log is a credential in a log. Redact it in your access-log middleware (see [Structured logging](../observability/structured-logging.md)).
+
+??? term "Refresh token"
+
+    A second, long-lived token that the client uses only to get a new access token from the identity provider when the old one expires. The access token can then live for minutes. The refresh token goes only to the identity provider, never to APIs, and the provider can revoke it, which is how "log out everywhere" works with JWTs.
+
+??? term "Referer header"
+
+    A request header in which the browser tells a server which page the user came from, including the full URL with its query string. A token in that URL is sent to every site the page links to or loads images from. (The misspelling of "referrer" is in the HTTP standard.)
 
 ## Check yourself
 

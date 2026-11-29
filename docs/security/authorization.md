@@ -9,6 +9,10 @@ The most common serious API bug has a plain name: **broken object level authoriz
 - "The mobile API hides the button, but the endpoint behind it works for everyone."
 - "We added a new `GET /v1/orders/{id}/invoice` route and forgot the check that the old route had."
 
+??? term "OWASP"
+
+    The Open Worldwide Application Security Project, a non-profit foundation for software security. It publishes free guides, tools and, best known, its Top 10 lists of the most serious web and API risks, built from data about real applications. [Web and API security](web-and-api-security.md) walks through the current list.
+
 Every one of these services **had** authentication. The caller was logged in. Nobody asked the second question: **may this caller do this, to this object?**
 
 On this page you add login to a scratch copy of `ordersd`, then read Bob's order as Alice with one `curl`. You fix it in the right layer, prove the fix with a table test, and then look at the models (RBAC, ABAC, ReBAC), policy engines (OPA, Cedar) and PostgreSQL row-level security as a second wall for multi-tenant data.

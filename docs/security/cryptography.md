@@ -540,6 +540,10 @@ Rules:
 - Slow hashing is a **denial-of-service** risk too. Rate-limit the login endpoint ([Web and API security](web-and-api-security.md)).
 - For high-entropy **API keys** (random, 128+ bits), a slow hash is not needed: an attacker can't guess them. Store `HMAC-SHA256(server_key, api_key)` or plain SHA-256 so a database leak doesn't hand out working keys, and look them up by that value.
 
+??? term "Entropy"
+
+    How unpredictable a value is, measured in bits. A truly random 128-bit key has 128 bits of entropy: an attacker must try about 2^128 values. A password like `Summer2026!` is 11 characters long but has very little entropy, because attackers try such patterns first.
+
 ## Under the hood: randomness
 
 Keys, nonces, salts, session IDs and reset tokens must be unpredictable. Use `crypto/rand`, never `math/rand`. Since Go 1.24, `rand.Read` never returns an error (it crashes the program if the OS can't give randomness, which is the safe choice), and `rand.Text` returns a ready-made token:
@@ -567,6 +571,10 @@ NIST standardised two replacements, and Go ships both:
 
 - **ML-KEM** (FIPS 203, `crypto/mlkem`): a key encapsulation mechanism, the post-quantum replacement for ECDH.
 - **ML-DSA** (FIPS 204, `crypto/mldsa`): signatures. You saw its size above.
+
+??? term "NIST and FIPS"
+
+    **NIST** is the US National Institute of Standards and Technology. It runs public competitions for cryptographic algorithms and publishes the winners as **FIPS** (Federal Information Processing Standards): AES is FIPS 197, ML-KEM is FIPS 203. US government systems must use FIPS algorithms, and most of the world follows the same choices.
 
 ML-KEM is new and less studied, so TLS does not rely on it alone. It uses a **hybrid**: run X25519 _and_ ML-KEM-768, and feed both secrets into the key schedule. An attacker must break both. Go turned this on by default in Go 1.24 (`X25519MLKEM768`) and added `SecP256r1MLKEM768` and `SecP384r1MLKEM1024` in Go 1.26 (`go doc crypto/tls.Config`). Check it with an in-memory handshake (code in `pqtls/`: a self-signed certificate, `net.Pipe`, and `tls.Client`/`tls.Server` with **no** `CurvePreferences`):
 

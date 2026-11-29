@@ -10,6 +10,10 @@ Your service is mostly code you didn't write. Some real attacks, none of them a 
 - **tj-actions/changed-files (2025).** Attackers moved the version tags of a GitHub Action to a malicious commit. Thousands of workflows printed their CI secrets into public build logs.
 - **Go typosquats (2025).** A fake `boltdb-go/bolt` module with a backdoor stayed available from the Go module proxy for years, because the proxy caches every version forever.
 
+??? term "Typosquatting"
+
+    Publishing a malicious package under a name that is easy to confuse with a popular one: a typo (`reqeusts`), a different separator, or a plausible owner (`boltdb-go/bolt` instead of `boltdb/bolt`). A developer who types or copies the wrong name installs the attacker's code.
+
 The **supply chain** is everything that goes into the binary you run: dependencies, the toolchain, the build system, CI actions, the base image. On this page you check what Go already protects (more than most ecosystems), find a vulnerability that your code really reaches, write an SBOM, verify a real signature on a public image, and pin CI actions to commits.
 
 ## The idea: check everything that goes into the build

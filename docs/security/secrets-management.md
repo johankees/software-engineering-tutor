@@ -330,6 +330,10 @@ psql: error: connection to server at "tutor-vault-pg" (172.19.0.3), port 5432 fa
 
 The old admin password is dead. No human knows the new one. In production, use a dedicated `vault` admin role in Postgres instead of `postgres` itself, so a break-glass superuser login still exists, kept offline.
 
+??? term "Break-glass account"
+
+    An emergency login with high rights, kept for the day when normal access fails: the identity provider is down, or the automation that manages credentials is broken. Its credentials are sealed away (a safe, a password manager entry with several owners), every use raises an alert, and it is rotated after each use. Named after "break glass in case of fire".
+
 ### From Go: fetch credentials at start-up
 
 Vault's API is plain HTTP and JSON, so a stdlib client is short. The policy needs one more path, `database/creds/orders-app` with `read`. The token comes from a **file** (written by an agent or a login step), not from an environment variable:
@@ -426,6 +430,10 @@ If you run in one cloud, its store plus workload identity is usually the simples
 Sometimes a secret must live in Git: a Helm values file, a Terraform variable, a config for a system that can't call Vault. **SOPS** encrypts the **values** in a YAML, JSON, `.env` or INI file and leaves the keys readable, so diffs and reviews still work.
 
 How it works: SOPS makes a random **data key**, encrypts each value with AES-256-GCM, and then encrypts the data key with one or more **master keys**: a cloud KMS key, a PGP or age key, or a Vault **transit** key. Transit is "encryption as a service": Vault holds the key and never gives it out. Use it here, because it ties into the policies above.
+
+??? term "PGP and age"
+
+    Two tools for public-key file encryption. **PGP** (in practice GnuPG, `gpg`) is the old standard, also used to sign Git commits and software releases, with many options and a complex key format. **age** is a small modern tool with short keys like `age1...` and almost no options. Both let anyone with your public key encrypt a file that only your private key can open.
 
 !!! tip "New tool: `sops`"
 
