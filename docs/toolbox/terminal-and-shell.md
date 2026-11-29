@@ -15,9 +15,9 @@ All four are about the layers between your keyboard and your program. Once you k
 
 The word "terminal" can mean three different things:
 
-- The **terminal emulator** (Ghostty, WezTerm, iTerm2) is a GUI program. It draws a grid of characters and turns key presses into bytes. It knows nothing about commands.
+- The **terminal emulator** (Ghostty, WezTerm, Kitty, iTerm2, Windows Terminal) is a GUI program. It draws a grid of characters and turns key presses into bytes. It knows nothing about commands.
 - The **PTY** (pseudo terminal) is a two-ended channel inside the kernel. One end (the master) belongs to the terminal emulator. The other end (the slave) looks exactly like an old hardware terminal to the program that uses it. Between the two ends sits the **line discipline**, a kernel component that can edit what you type and turn `Ctrl+C` into a signal.
-- The **shell** (zsh) is a program on the slave end. It reads a command line, asks the kernel to start programs, and connects them to the same PTY.
+- The **shell** (zsh, bash) is a program on the slave end. It reads a command line, asks the kernel to start programs, and connects them to the same PTY.
 
 ```mermaid
 flowchart LR
@@ -36,7 +36,7 @@ The program never talks to the screen. It writes bytes to `/dev/pts/N`. The term
 
 ## Under the hood: the PTY and the line discipline
 
-When you open a tab, the terminal emulator asks the kernel for a PTY pair, starts your shell, and makes the slave side the shell's stdin, stdout and stderr. You can see it from inside. Here is a plain `sh` in a fresh pane:
+When you open a tab, the terminal emulator asks the kernel for a PTY pair, starts your shell, and makes the slave side the shell's stdin, stdout and stderr. You can see it from inside. Here is a plain `sh` in a fresh pane on Linux:
 
 ```text
 $ tty
@@ -51,6 +51,8 @@ isig
 icanon
 echo
 ```
+
+On macOS, `tty` prints a name like `/dev/ttys003`, and `stty -a` prints the same flags in a different layout. The `grep` for single flags works on both.
 
 Read the flags:
 
@@ -70,6 +72,8 @@ $ stty -a -F /dev/pts/10 | tr ' ' '\n' | grep -xE -- '-?(icanon|isig|echo|icrnl|
 -echo
 ```
 
+`-F` is the GNU (Linux) flag for "use this device". The BSD `stty` on macOS uses `-f` instead: `stty -a -f /dev/ttys003`.
+
 All minus signs. This is **raw mode**. Now `Ctrl+C` is only byte `0x03`, and Neovim decides what it means. That's also why a crashed full-screen program can leave your terminal "broken" (no echo, strange line breaks): no program switched the flags back. The fix is `reset` or `stty sane`.
 
 ## Escape sequences: the terminal's command language
@@ -88,6 +92,15 @@ $ printf '\e[1;31mred\e[0m\n' | od -An -c
 | **CSI** | `ESC [`     | Colours, cursor movement, clearing the screen | `ESC [ 6;11 H` = cursor to row 6   |
 | **OSC** | `ESC ]`     | "Operating system" commands: title, clipboard | `ESC ] 0;title BEL` = window title |
 | **DCS** | `ESC P`     | Device control, for example tmux passthrough  | `ESC P tmux; ... ESC \`            |
+
+!!! note "The Option key on macOS"
+
+    Many shell and editor shortcuts use `Alt` (also called Meta): `Alt+f` and `Alt+b` move by word in
+    zsh and bash. The terminal sends `Alt+x` as `ESC` followed by `x`. On macOS, the Option key types
+    special characters by default (`Option+f` gives `ƒ` on a US layout), so these shortcuts don't work
+    until you tell the terminal to treat Option as Meta. In Terminal.app: Settings, Profiles, Keyboard,
+    "Use Option as Meta key". In iTerm2: Settings, Profiles, Keys, set the left Option key to `Esc+`.
+    In Ghostty: `macos-option-as-alt = true` (or `left` / `right` for one key only).
 
 ### `TERM` and terminfo: which sequences a terminal supports
 
@@ -129,14 +142,14 @@ $ printf '\e[38;2;94;241;255mcyan\e[0m\n' | od -An -c
    5   m   c   y   a   n 033   [   0   m  \n
 ```
 
-There is no single standard way for a terminal to say "I support true colour". terminfo entries use the `Tc` or `RGB` flags, and many programs also check `COLORTERM=truecolor`. tmux keeps its own list of features per attached terminal. On this machine, the running tmux client reports:
+There is no single standard way for a terminal to say "I support true colour". terminfo entries use the `Tc` or `RGB` flags, and many programs also check `COLORTERM=truecolor`. tmux keeps its own list of features per attached terminal. Here is what one tmux client reports when it is attached from WezTerm:
 
 ```text
 $ tmux list-clients -F '#{client_termname} #{client_termtype} #{client_termfeatures}'
 xterm-256color WezTerm 20240203-110809-5046fc22 256,bpaste,ccolour,clipboard,hyperlinks,cstyle,extkeys,focus,margins,mouse,rectfill,RGB,strikethrough,title,usstyle
 ```
 
-So on this WSL2 machine the outer terminal is WezTerm with `TERM=xterm-256color`, and tmux still detected `RGB` (true colour), `clipboard` (OSC 52) and `extkeys` (extended keys). Modern tmux asks the terminal for its name and version, and turns on features it knows that terminal has.
+The outer terminal is WezTerm with `TERM=xterm-256color`, and tmux still detected `RGB` (true colour), `clipboard` (OSC 52) and `extkeys` (extended keys). Modern tmux asks the terminal for its name and version, and turns on features it knows that terminal has.
 
 ### OSC 52: the clipboard through the terminal
 
@@ -149,7 +162,7 @@ $ printf '\e]52;c;%s\a' "$(printf hello | base64)" | od -An -c
  033   ]   5   2   ;   c   ;   a   G   V   s   b   G   8   =  \a
 ```
 
-`52` is the command, `c` means "clipboard", then the data, then `BEL` (`\a`) ends it. It works through SSH and through tmux, as long as every layer passes it on. In this setup:
+`52` is the command, `c` means "clipboard", then the data, then `BEL` (`\a`) ends it. It works through SSH and through tmux, as long as every layer passes it on. In the example setup:
 
 - Ghostty allows it: `clipboard-write = allow` (and `clipboard-read = allow`).
 - tmux passes it on: `set -g set-clipboard on`.
@@ -161,13 +174,24 @@ $ printf '\e]52;c;%s\a' "$(printf hello | base64)" | od -An -c
     terminal can ask for your clipboard content, including a program on a server you SSH into.
     If you copy passwords, think about setting it to `ask`.
 
+On your own machine, programs can also use the system clipboard directly, through a command-line tool. Which one depends on the platform:
+
+| Platform      | Copy            | Paste                          |
+| ------------- | --------------- | ------------------------------ |
+| macOS         | `pbcopy`        | `pbpaste`                      |
+| Linux Wayland | `wl-copy`       | `wl-paste`                     |
+| Linux X11     | `xclip`, `xsel` | `xclip -o`, `xsel -o`          |
+| WSL2          | `clip.exe`      | `powershell.exe Get-Clipboard` |
+
+These only work on the machine that has the clipboard. Over SSH, OSC 52 is the only path back.
+
 ### Nerd Fonts
 
-The status bar and window names in this setup show small icons: a Neovim logo, a git branch. These are not images. They are normal characters in a **Nerd Font** (here Iosevka NF): a programming font patched with thousands of icons in Unicode's _Private Use Area_, code points that Unicode leaves free. If your font has no glyph there, you see empty boxes. That's why the font must be installed on the machine that **draws** (your laptop), not on the server.
+The status bar and window names in the example setup show small icons: a Neovim logo, a git branch. These are not images. They are normal characters in a **Nerd Font** (here Iosevka NF): a programming font patched with thousands of icons in Unicode's _Private Use Area_, code points that Unicode leaves free. If your font has no glyph there, you see empty boxes. That's why the font must be installed on the machine that **draws** (your laptop), not on the server.
 
 ## zsh: what runs at start-up, and when
 
-Now the shell. zsh reads up to four personal start-up files. Which ones depends on two questions: is this a **login** shell (the first shell of a session, or `zsh -l`)? Is it **interactive** (you type into it)? Here is a real run, with each file printing its own name:
+Now the shell. zsh reads up to four personal start-up files. Which ones depends on two questions: is this a **login** shell (the first shell of a session, or `zsh -l`)? Is it **interactive** (you type into it)? Here is a real run on Linux, with each file printing its own name:
 
 ```text
 $ zsh -c true
@@ -193,9 +217,29 @@ $ zsh -l -i -c true
 
 The key rule: **`.zshenv` runs for every zsh, including scripts and `zsh -c`**. Never print anything there and never do slow work there.
 
+zsh also reads system-wide files before each personal one: `/etc/zshenv`, `/etc/zprofile`, `/etc/zshrc` and `/etc/zlogin` (some Linux distributions keep them in `/etc/zsh/`). The full order for a login shell is `/etc/zshenv`, `~/.zshenv`, `/etc/zprofile`, `~/.zprofile`, `/etc/zshrc`, `~/.zshrc`, `/etc/zlogin`, `~/.zlogin`. This order matters on macOS, as the next section shows.
+
+!!! note "bash reads different files"
+
+    A bash login shell reads `/etc/profile`, then the first of `~/.bash_profile`, `~/.bash_login` and
+    `~/.profile` that exists. An interactive shell that is not a login shell reads `~/.bashrc`. A login
+    shell does **not** read `~/.bashrc`, so most `~/.bash_profile` files source it. A script reads neither;
+    it only reads the file named in `$BASH_ENV`, if set. bash has no file like `.zshenv` that every shell reads.
+
+### Login shells per tab, and `path_helper` on macOS
+
+Which kind of shell a new tab gets depends on the terminal and the platform:
+
+- On **macOS**, Terminal.app starts every new window and tab as a **login** shell, and so does iTerm2 with its default "Login Shell" setting. So `.zprofile` and `.zlogin` run in every tab.
+- On **Linux**, most terminal emulators start a plain interactive shell. The login shell is the one your desktop session or SSH started, and new tabs inherit its environment.
+
+macOS adds one more step. Its `/etc/zprofile` runs `/usr/libexec/path_helper`, a small Apple program that builds `PATH` again. It puts the directories from `/etc/paths` and `/etc/paths.d/*` (`/usr/local/bin`, `/usr/bin`, `/bin`, ...) **first**, and appends the old `PATH` entries after them, without duplicates. Look at the order above: `/etc/zprofile` runs **after** `~/.zshenv`. So if `~/.zshenv` puts `~/.local/bin` in front of `/usr/bin`, a login shell on macOS moves it behind `/usr/bin` again. A tool in `~/.local/bin` then loses to a system tool with the same name.
+
+The fix on macOS: set `PATH` in `~/.zprofile` (it runs after `/etc/zprofile`) or in `~/.zshrc`, not only in `~/.zshenv`. This is also why Homebrew's installer tells you to put `eval "$(/opt/homebrew/bin/brew shellenv)"` in `~/.zprofile`.
+
 ### `ZDOTDIR` and XDG: keeping `$HOME` clean
 
-zsh looks for these files in `$ZDOTDIR`, or in `$HOME` if `ZDOTDIR` is not set. This setup uses one small setting to move everything to `~/.config/zsh`. The only zsh file in `$HOME` is `~/.zshenv`, a symlink into the dotfiles repository, and that file has two lines:
+zsh looks for these files in `$ZDOTDIR`, or in `$HOME` if `ZDOTDIR` is not set. The example setup uses one small setting to move everything to `~/.config/zsh`. The only zsh file in `$HOME` is `~/.zshenv`, a symlink into the dotfiles repository, and that file has two lines:
 
 ```sh
 export ZDOTDIR="${XDG_CONFIG_HOME:-${HOME}/.config}/zsh"
@@ -206,7 +250,7 @@ zsh reads `~/.zshenv` first. That file changes `ZDOTDIR`, and from then on zsh r
 
 The real `.zshenv` then sets the **XDG base directories**, a freedesktop.org convention that tells programs where to put things:
 
-| Variable          | This setup       | Holds                                |
+| Variable          | Example value    | Holds                                |
 | ----------------- | ---------------- | ------------------------------------ |
 | `XDG_CONFIG_HOME` | `~/.config`      | Config you write and version         |
 | `XDG_DATA_HOME`   | `~/.local/share` | Data programs create (plugins, etc.) |
@@ -214,6 +258,8 @@ The real `.zshenv` then sets the **XDG base directories**, a freedesktop.org con
 | `XDG_CACHE_HOME`  | `~/.cache`       | Anything safe to delete              |
 
 and moves Go's folders there too: `GOPATH=$XDG_DATA_HOME/go`, `GOCACHE=$XDG_CACHE_HOME/go/build`, `GOMODCACHE=$XDG_CACHE_HOME/go/mod`. The benefit: config is in one place (easy to version), and caches are in one place (easy to delete).
+
+Linux desktops often set some of these variables for you. macOS sets none of them. There, many programs use their own folders under `~/Library` unless an XDG variable tells them otherwise, so set the variables yourself in `.zshenv` if you want the same layout on every platform.
 
 ## `PATH`: how a name becomes a program
 
@@ -225,8 +271,8 @@ But zsh doesn't walk the `PATH` every time. It remembers where it found each com
 $ zsh -f demo.zsh
 I am second/hello
 I am second/hello
-/tmp/claude-1000/demo/second/hello
-hello=/tmp/claude-1000/demo/second/hello
+/tmp/demo/second/hello
+hello=/tmp/demo/second/hello
 I am first/hello
 ```
 
@@ -241,7 +287,7 @@ This explains the third problem. If a new tool appears in a directory that is _e
 
 ## Plugins and completion: zinit, compinit, fzf-tab
 
-The `.zshrc` in this setup loads three plugins with **zinit**, a plugin manager that clones git repositories and sources them:
+The `.zshrc` in the example setup loads three plugins with **zinit**, a plugin manager that clones git repositories and sources them:
 
 ```sh
 zinit light Aloxaf/fzf-tab
@@ -262,7 +308,7 @@ Then the history settings. `sharehistory` makes every open shell write each comm
 
 ## Try it: where does start-up time go?
 
-First, measure. Three runs of an interactive shell that exits at once:
+First, measure. Three runs of an interactive shell that exits at once (this case study is zsh inside WSL2; the method is the same everywhere):
 
 ```text
 $ for i in 1 2 3; do /usr/bin/time -f "%e s" zsh -i -c exit; done
@@ -271,7 +317,9 @@ $ for i in 1 2 3; do /usr/bin/time -f "%e s" zsh -i -c exit; done
 0.33 s
 ```
 
-A third of a second, every new pane and tab. This setup has a switch for a profile: `.zshrc` loads `zsh/zprof` if `ZSHPROFILE` is set and prints a report at the end.
+`-f` is a GNU `time` option. On macOS, `/usr/bin/time` is the BSD version and has no `-f`; use `/usr/bin/time -p zsh -i -c exit`, which prints `real`, `user` and `sys` in seconds.
+
+A third of a second, every new pane and tab. The example `.zshrc` has a switch for a profile: `.zshrc` loads `zsh/zprof` if `ZSHPROFILE` is set and prints a report at the end.
 
 ```text
 $ ZSHPROFILE=1 zsh -i -c exit
@@ -311,7 +359,7 @@ The two biggest gaps (from a small script that sorts the trace):
   100.9ms ~/.config/zsh/.zshrc:107 command -v gcloud
 ```
 
-Line 18 of `compaudit` is `[[ -n $commands[getent] ]]`. `$commands` is zsh's hash table of every program in `PATH` (the same table `rehash` resets). The **first** time anything reads it, zsh fills it by listing every directory in `PATH`. And `command -v` for a program that is **not installed** must look in every directory too. So the question is: what is slow about this `PATH`? On WSL, Windows adds its own folders (`/mnt/c/...`). Here there are 28 of them, and every listing of them crosses from Linux to Windows. This test shows it, with the same kind of lookups in a clean zsh:
+Line 18 of `compaudit` is `[[ -n $commands[getent] ]]`. `$commands` is zsh's hash table of every program in `PATH` (the same table `rehash` resets). The **first** time anything reads it, zsh fills it by listing every directory in `PATH`. And `command -v` for a program that is **not installed** must look in every directory too. So the question is: what is slow about this `PATH`? On WSL, Windows adds its own folders (`/mnt/c/...`) to the Linux `PATH`. Here there are 28 of them, and every listing of them crosses from Linux to Windows. This test shows it, with the same kind of lookups in a clean zsh:
 
 ```text
 54 dirs: first $commands lookup 109 ms, missing command 103 ms
@@ -327,6 +375,8 @@ appendWindowsPath = false
 
 Then Windows programs like `code` or `explorer.exe` are no longer found by name; add the few you need to `PATH` by hand.
 
+On native Linux and on macOS there are no Windows folders, so this exact cause doesn't apply. The method does: a long `PATH`, or a `PATH` entry on a slow or network file system, makes every first `$commands` lookup and every "command not found" slow. Count your entries with `print -l $path | wc -l`, and look for folders that don't need to be there.
+
 !!! tip "Measure before you optimise, and measure the right thing"
 
     People often blame "too many plugins" for a slow shell. Here, the plugins together cost about
@@ -336,9 +386,9 @@ Then Windows programs like `code` or `explorer.exe` are no longer found by name;
 ## Traps
 
 - **Output in `.zshenv`.** It runs for scripts and for `scp`/`rsync` over SSH too. Any `echo` there can break those tools. Keep it silent.
-- **Growing `PATH`.** `.zshenv` in this setup _appends_ `~/.local/share/scripts`, and `.zshrc` appends `~/.local/bin`. Every nested shell (each tmux pane is one) appends again. Before the fix, three nested shells had `~/.local/share/scripts` in `PATH` 6 times (64 entries in total). `typeset -U path PATH` at the top of `.zshenv` fixes it: 1 copy, 47 entries.
-- **Plugin order.** zsh-syntax-highlighting's own docs say it "must be the last plugin sourced", and fzf-tab's README says it must load after `compinit` but _before_ plugins that wrap widgets, such as zsh-autosuggestions. This setup used to load them in the opposite order (highlighting first, fzf-tab last). The safe order is: `compinit`, fzf-tab, autosuggestions, and syntax-highlighting at the very end of `.zshrc`.
-- **The terminfo folder layout.** terminfo files live in a folder per first character. macOS uses the hex code (`78/xterm-ghostty`, since `x` is `0x78`); ncurses on Linux uses the letter (`x/xterm-ghostty`). This setup used to stow only `~/.terminfo/78/...`, which works on macOS but **not** on Linux:
+- **Growing `PATH`.** The example `.zshenv` _appends_ `~/.local/share/scripts`, and `.zshrc` appends `~/.local/bin`. Every nested shell (each tmux pane is one) appends again. Before the fix, three nested shells had `~/.local/share/scripts` in `PATH` 6 times (64 entries in total). `typeset -U path PATH` at the top of `.zshenv` fixes it: 1 copy, 47 entries.
+- **Plugin order.** zsh-syntax-highlighting's own docs say it "must be the last plugin sourced", and fzf-tab's README says it must load after `compinit` but _before_ plugins that wrap widgets, such as zsh-autosuggestions. The example setup used to load them in the opposite order (highlighting first, fzf-tab last). The safe order is: `compinit`, fzf-tab, autosuggestions, and syntax-highlighting at the very end of `.zshrc`.
+- **The terminfo folder layout.** terminfo files live in a folder per first character. macOS uses the hex code (`78/xterm-ghostty`, since `x` is `0x78`); ncurses on Linux uses the letter (`x/xterm-ghostty`). The example dotfiles used to stow only `~/.terminfo/78/...`, which works on macOS but **not** on Linux:
 
   ```text
   $ cd ~/.terminfo && file 78/xterm-ghostty
@@ -349,6 +399,8 @@ Then Windows programs like `code` or `explorer.exe` are no longer found by name;
 
   The same file in an `x/` folder is found at once. The fix ships both layouts: `x` is a symlink to `78` (and `g` to `67`). Or install the entry with `tic -x`, which picks the right layout for the machine.
 
+- **`PATH` order on macOS.** `path_helper` in `/etc/zprofile` moves system folders in front of the folders you added in `.zshenv` (see [above](#login-shells-per-tab-and-path_helper-on-macos)). If `which` shows the system copy of a tool you installed yourself, check where you set `PATH`.
+- **Alt shortcuts that type strange characters.** On macOS, set the Option key to act as Meta in your terminal (see [above](#escape-sequences-the-terminals-command-language)).
 - **A dead terminal after a crash.** If a full-screen program dies in raw mode, type `reset` and press Enter, even if you can't see what you type.
 
 ## Check yourself
@@ -388,6 +440,7 @@ Then Windows programs like `code` or `explorer.exe` are no longer found by name;
 - True colour, OSC 52 clipboard and extended keys are features each layer must support and pass on.
 - zsh reads `.zshenv` always, `.zprofile`/`.zlogin` for login shells, `.zshrc` for interactive shells. `ZDOTDIR` and XDG keep `$HOME` clean.
 - zsh hashes command locations: `rehash` after a new tool appears earlier in `PATH`.
-- Measure start-up with `zprof`, then confirm with wall-clock time and a timestamped trace. In this setup `zprof` blamed `compaudit`, but the real cost was 28 slow Windows folders in `PATH`.
+- macOS terminals start a login shell per tab, and `path_helper` in `/etc/zprofile` reorders `PATH`. Set `PATH` in `.zprofile` there.
+- Measure start-up with `zprof`, then confirm with wall-clock time and a timestamped trace. In the case study `zprof` blamed `compaudit`, but the real cost was 28 slow Windows folders in `PATH` on WSL2.
 
 Next: [tmux](tmux.md), the server that keeps all of this alive.

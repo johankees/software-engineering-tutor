@@ -22,18 +22,20 @@ This chapter is not a cheat sheet. You have used these tools before. Here we ope
 
 ## The stack, from screen to code
 
-Every page uses one real setup: the author's dotfiles. They are the example, not the rule. The point is to understand _why_ each choice exists, so you can make your own.
+Every page uses one example setup: a set of dotfiles with Ghostty, zsh, tmux, Neovim and mise, installed with Homebrew. It is an example, not the rule. The point is to understand _why_ each choice exists, so you can make your own.
+
+The pages work on three platforms: Linux, macOS, and Windows through WSL2 (a Linux system that runs inside Windows). Where a command or a default differs, the page says how.
 
 ```mermaid
 flowchart TB
-    G["Ghostty (terminal emulator)<br/>draws text, sends key bytes"] -->|"PTY (kernel)"| Z["zsh (shell)<br/>reads commands, starts programs"]
+    G["terminal emulator (Ghostty, WezTerm, ...)<br/>draws text, sends key bytes"] -->|"PTY (kernel)"| Z["shell (zsh, bash)<br/>reads commands, starts programs"]
     Z --> T["tmux server<br/>keeps sessions alive, owns more PTYs"]
     T --> N[Neovim + gopls]
     T --> L[lazygit]
     T --> A[coding agents]
     T --> S[more shells]
     subgraph Base [Under everything]
-        H["Homebrew: installs the tools"]
+        H["Homebrew or the distro's package manager: installs the tools"]
         ST["GNU stow: links config from the dotfiles repo"]
         M["mise: per-project tool versions and tasks"]
     end
@@ -41,24 +43,24 @@ flowchart TB
 
 Read it from top to bottom:
 
-1. **Ghostty** is the terminal emulator. It is a normal GUI program that draws a grid of characters and turns your key presses into bytes.
+1. The **terminal emulator** is a normal GUI program that draws a grid of characters and turns your key presses into bytes. Any modern one works: Ghostty, WezTerm, Kitty, iTerm2 (macOS) or Windows Terminal (for WSL2). The examples use Ghostty.
 2. Between the terminal and the shell sits a **PTY**, a pseudo terminal inside the kernel. The bytes between the terminal and the shell travel through it.
-3. **zsh** reads what you type and starts programs.
+3. The **shell** reads what you type and starts programs. The examples use zsh. zsh is the default shell on macOS; bash is the default on most Linux distributions, including Ubuntu on WSL2. The ideas are the same in both, and the pages name the bash equivalent where it matters.
 4. **tmux** is a server that keeps your sessions alive. Each pane inside it is one more PTY with one more program.
 5. Inside tmux you run **Neovim**, **lazygit**, coding agents and more shells.
-6. Underneath, **Homebrew** installs the tools, **stow** links the config files from the dotfiles repository into `~/.config`, and **mise** picks the right tool version per project.
+6. Underneath, a **package manager** installs the tools: Homebrew on macOS and Linux, or your distribution's own (`apt`, `dnf`, `pacman`). **stow** links the config files from the dotfiles repository into `~/.config`, and **mise** picks the right tool version per project.
 
 ## Reading order
 
 Each page builds on the one before it.
 
-| #   | Page                                           | You will learn                                                                                     |
-| --- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 1   | [Terminal and shell](terminal-and-shell.md)    | Terminal vs shell vs PTY, escape sequences, `TERM`, OSC 52, zsh startup files, `PATH`, completion  |
-| 2   | [tmux](tmux.md)                                | Client and server, key tables, options and formats, `escape-time`, scripting tmux, this setup      |
-| 3   | [Neovim](neovim.md)                            | Modal editing as a language, registers, LazyVim and lazy.nvim, LSP, Treesitter, the Go workflow    |
-| 4   | [mise](mise.md)                                | Per-project tools, `activate` vs shims vs `exec`, trust, backends, tasks, and a real misconfig     |
-| 5   | [Dotfiles and everyday CLI tools](dotfiles.md) | stow link farms, Brewfiles, XDG, private overlays, and rg, fd, fzf, bat, delta, zoxide and friends |
+| #   | Page                                           | You will learn                                                                                       |
+| --- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 1   | [Terminal and shell](terminal-and-shell.md)    | Terminal vs shell vs PTY, escape sequences, `TERM`, OSC 52, zsh startup files, `PATH`, completion    |
+| 2   | [tmux](tmux.md)                                | Client and server, key tables, options and formats, `escape-time`, scripting tmux, an example config |
+| 3   | [Neovim](neovim.md)                            | Modal editing as a language, registers, LazyVim and lazy.nvim, LSP, Treesitter, the Go workflow      |
+| 4   | [mise](mise.md)                                | Per-project tools, `activate` vs shims vs `exec`, trust, backends, tasks, and a real misconfig       |
+| 5   | [Dotfiles and everyday CLI tools](dotfiles.md) | stow link farms, Brewfiles, XDG, private overlays, and rg, fd, fzf, bat, delta, zoxide and friends   |
 
 ## How each page works
 
@@ -67,8 +69,8 @@ The same shape as the [Fundamentals](../fundamentals/index.md):
 - **Why care?** A real problem first.
 - **The idea.** Plain words and a picture.
 - **Under the hood.** How the tool really works. Take your time here.
-- **Try it.** Commands you can run. All output in this chapter comes from real runs on a real machine (WSL2, tmux 3.8, Neovim 0.12.6, mise 2026.11.14).
-- **Traps.** Mistakes that real setups make, often found in this very setup.
+- **Try it.** Commands you can run. All output in this chapter comes from real runs on Linux (tmux 3.8, Neovim 0.12.6, mise 2026.11.14). Where macOS shows something different, the page says so.
+- **Traps.** Mistakes that real setups make, many of them found in the example setup.
 - **Check yourself.** A few questions. Answers are hidden; try first.
 
 !!! tip "Experiment without breaking your setup"

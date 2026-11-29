@@ -83,7 +83,7 @@ Three words people mix up:
 - A **window** is a view on a buffer. Two windows can show the same buffer.
 - A **tab page** is a layout: a set of windows. It is _not_ "one tab per file" as in other editors.
 
-This setup maps `Tab` / `Shift+Tab` to the next and previous **buffer**, and hides the native tab line (`showtabline = 0`). Buffers are the unit you switch between.
+The example config maps `Tab` / `Shift+Tab` to the next and previous **buffer**, and hides the native tab line (`showtabline = 0`). Buffers are the unit you switch between.
 
 ## Under the hood: how Neovim is built
 
@@ -98,11 +98,13 @@ $ ps -o pid,ppid,tty,args --pid 132205 --ppid 132205
  132210  132205 ?        nvim --embed --clean
 ```
 
+(`--pid` and `--ppid` are GNU `ps` options. On macOS, run `pgrep -P 132205` to list the child process.)
+
 The first is the terminal UI (TUI). It owns the PTY. The second, `nvim --embed`, is the editor itself, with no terminal at all. They talk with **msgpack-RPC**, the same API that GUIs and plugins use. Every Lua call `vim.api.nvim_buf_get_lines(...)` is a function of that API. That's why Neovim can run fully headless, as in every example on this page.
 
 ### Lua, `runtimepath` and `stdpath`
 
-Neovim embeds **LuaJIT**, so config and plugins are Lua. When you `require("config.lazy")`, Lua searches a `lua/` folder in every directory of the **`runtimepath`**. Plugins are folders added to it. With this setup:
+Neovim embeds **LuaJIT**, so config and plugins are Lua. When you `require("config.lazy")`, Lua searches a `lua/` folder in every directory of the **`runtimepath`**. Plugins are folders added to it. With the example config, on Linux with Neovim from Homebrew:
 
 ```text
 ~/.config/nvim
@@ -118,6 +120,8 @@ Neovim embeds **LuaJIT**, so config and plugins are Lua. When you `require("conf
 ~/.local/state/nvim/lazy/readme
 ```
 
+The last entries are Neovim's own runtime files, so their path depends on how you installed Neovim: `/opt/homebrew/Cellar/neovim/...` with Homebrew on Apple Silicon Macs, or `/usr/share/nvim/runtime` from a Linux distribution's package.
+
 Only 11 entries at start-up, but this config has 61 plugins. The rest are added later, when needed. `stdpath()` decides where files go, and it follows XDG:
 
 ```text
@@ -127,7 +131,7 @@ state = ~/.local/state/nvim
 cache = ~/.cache/nvim
 ```
 
-Config is yours (and in the dotfiles repo). Plugins, Mason tools and parsers go to `data`. Undo files, shada (history, marks, registers) and logs go to `state`.
+These are the same on Linux and macOS: Neovim uses the XDG defaults on both, even though macOS itself doesn't set the XDG variables. Config is yours (and in the dotfiles repo). Plugins, Mason tools and parsers go to `data`. Undo files, shada (history, marks, registers) and logs go to `state`.
 
 ## LazyVim on lazy.nvim
 
@@ -144,7 +148,7 @@ Two different things with similar names:
 2. **Extras** from LazyVim: `lang.go`, `dap.core`, `test.core`, `coding.blink`, `lang.docker`, `lang.terraform`, `lang.yaml`, and more.
 3. `plugins` and `plugins.lang`: every file in `lua/plugins/` and `lua/plugins/lang/`. Each file returns specs that **add or change** plugins.
 
-lazy.nvim collects all specs for the same plugin and **merges** them. Tables merge key by key. But **lists are replaced**, not appended. This is the most important rule for overriding LazyVim, and this setup shows it. LazyVim's Go extra sets:
+lazy.nvim collects all specs for the same plugin and **merges** them. Tables merge key by key. But **lists are replaced**, not appended. This is the most important rule for overriding LazyVim, and the example config shows it. LazyVim's Go extra sets:
 
 ```lua
 formatters_by_ft = { go = { "goimports", "gofumpt" } }
@@ -165,7 +169,7 @@ $ nvim --headless -c 'edit cmd/ordersd/main.go' -c 'lua print(vim.inspect(requir
 
 `goimports` is gone. More about what that means in [Traps](#traps). (The dotfiles have since dropped that override, so the Go extra's default applies again.)
 
-If you need to _extend_ a list, use an `opts` function instead of a table: `opts = function(_, opts) table.insert(opts.x, "y") end`. The function gets the already-merged options and can change them in any way. This setup's `sql.lua` uses that form to change one formatter's arguments.
+If you need to _extend_ a list, use an `opts` function instead of a table: `opts = function(_, opts) table.insert(opts.x, "y") end`. The function gets the already-merged options and can change them in any way. The example config's `sql.lua` uses that form to change one formatter's arguments.
 
 ### Lazy loading
 
@@ -203,7 +207,7 @@ Each plugin's exact commit is pinned in `lazy-lock.json`:
   ...
 ```
 
-The file is in the dotfiles repo, so every machine gets the same plugin versions. `:Lazy update` moves to newer commits and rewrites the file; commit it like any lock file. `:Lazy restore` goes back to the versions in the file. This setup also turns off the background update checker (`checker = { enabled = false }`): updates happen when you choose.
+The file is in the dotfiles repo, so every machine gets the same plugin versions. `:Lazy update` moves to newer commits and rewrites the file; commit it like any lock file. `:Lazy restore` goes back to the versions in the file. The example config also turns off the background update checker (`checker = { enabled = false }`): updates happen when you choose.
 
 ## LSP: what happens on "go to definition"
 
@@ -235,7 +239,7 @@ sequenceDiagram
     N->>U: open file, jump, add to jumplist
 ```
 
-This is a real run, headless, with this setup's config, on the `orders` example project from the [Go chapter](../go/index.md):
+This is a real run, headless, with the example config, on the `orders` example project from the [Go chapter](../go/index.md):
 
 ```text
 attached: true gopls gopls
@@ -305,11 +309,11 @@ Highlighting, indentation, folding and text objects like "select this function" 
 
 ## Pickers: snacks
 
-A **picker** is a fuzzy finder in a floating window: files, grep results, buffers, symbols, diagnostics. This setup chooses snacks.nvim's picker (`vim.g.lazyvim_picker = "snacks"`) and shows hidden files in the file picker and explorer.
+A **picker** is a fuzzy finder in a floating window: files, grep results, buffers, symbols, diagnostics. The example config chooses snacks.nvim's picker (`vim.g.lazyvim_picker = "snacks"`) and shows hidden files in the file picker and explorer.
 
 It also adds a custom picker on `<leader>fs`: **tmux sessions**. It runs `tmux list-sessions -F '#{session_name} #{session_path}'`, groups sessions of agent worktrees (under `~/.cache/agent/worktrees/`) below their parent repository, shows `git status -sb` of the selected one as a preview, and on Enter runs `tmux switch-client -t <name>`. Neovim, tmux and git are combined in 150 lines of Lua. This is possible because the editor is also a programming platform.
 
-## This setup's own choices
+## The example config's own choices
 
 | Setting                            | What and why                                                                                    |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -324,6 +328,8 @@ It also adds a custom picker on `<leader>fs`: **tmux sessions**. It runs `tmux l
 | `vim.lsp.log.set_level("error")`   | The LSP log grows without limit at higher levels                                                |
 
 The OSC 52 block deserves a closer look. Copying uses `vim.ui.clipboard.osc52`. But **pasting** reads the unnamed register instead of asking the terminal, because an OSC 52 _read_ is a round trip through SSH and tmux, and (as the comment in `options.lua` says) can hang for up to 10 seconds.
+
+Without SSH, Neovim finds a clipboard tool by itself. It checks in this order (from `:h clipboard-tool` and the provider code): `pbcopy`/`pbpaste` on macOS, `wl-copy`/`wl-paste` when `$WAYLAND_DISPLAY` is set, `xsel` or `xclip` when `$DISPLAY` is set, then `win32yank.exe` (for WSL2, if it is on `PATH`), and a few more, with tmux and OSC 52 last. On WSL2 without `win32yank.exe`, `:h clipboard-wsl` shows a `g:clipboard` config that uses `clip.exe` and `powershell.exe`. `:checkhealth vim.provider` shows which tool Neovim picked.
 
 The `+`/`-` mapping shows that the tools in this chapter work as one system: tmux took `Ctrl+A` as its prefix, so the editor moves "increment" to another key.
 
@@ -353,7 +359,7 @@ vim.lsp:                                                                    ✅
 
 ## Traps
 
-- **Lists replace, they don't merge.** As shown above, this setup's `go.lua` drops `goimports` from LazyVim's formatter list. A real test: a file with an unused `"fmt"` import, formatted through conform with this config, **keeps** the import. `goimports -d` on the same file removes it:
+- **Lists replace, they don't merge.** As shown above, the example config's `go.lua` drops `goimports` from LazyVim's formatter list. A real test: a file with an unused `"fmt"` import, formatted through conform with this config, **keeps** the import. `goimports -d` on the same file removes it:
 
   ```text
   $ goimports -d main.go
@@ -364,7 +370,7 @@ vim.lsp:                                                                    ✅
    )
   ```
 
-  So unused imports stay until the compiler complains. The fix in this setup was to delete the override, so LazyVim's `{ "goimports", "gofumpt" }` applies again. The same test afterwards lists both formatters for the buffer, and the `"fmt"` line is gone:
+  So unused imports stay until the compiler complains. The fix was to delete the override, so LazyVim's `{ "goimports", "gofumpt" }` applies again. The same test afterwards lists both formatters for the buffer, and the `"fmt"` line is gone:
 
   ```text
   goimports,gofumpt
@@ -372,7 +378,7 @@ vim.lsp:                                                                    ✅
 
   The lesson: if you only want the default, don't restate a list. Every list you write replaces one.
 
-- **The same happens to `directoryFilters`.** The setup's gopls `directoryFilters` list replaces LazyVim's list. Here it repeats LazyVim's entries and adds one (`-**/.terraform`), which is right. If you shorten such a list, you lose entries without a warning.
+- **The same happens to `directoryFilters`.** The example config's gopls `directoryFilters` list replaces LazyVim's list. Here it repeats LazyVim's entries and adds one (`-**/.terraform`), which is right. If you shorten such a list, you lose entries without a warning.
 - **A typo is not an error in Lua.** `options.lua` used to set `g.gui_font_fize = 16` (typo) and then read `g.gui_font_size`, which is `nil`. LuaJIT formats `nil` as text, so there is no error, only a wrong value:
 
   ```text
@@ -419,6 +425,6 @@ vim.lsp:                                                                    ✅
 - Neovim is an RPC server with a separate TUI. Lua plugins live in folders on the `runtimepath`; `stdpath` follows XDG.
 - lazy.nvim loads plugins on triggers and pins them in `lazy-lock.json`. LazyVim is a distribution you override with specs. Tables merge, lists replace.
 - LSP is JSON-RPC between Neovim and gopls. Treesitter gives the syntax tree. conform formats, nvim-lint lints, DAP debugs with Delve.
-- Check your editor headless and with `:checkhealth`. Real bugs hide in config, as this setup shows.
+- Check your editor headless and with `:checkhealth`. Real bugs hide in config, as the example config shows.
 
 Next: [mise](mise.md), which decides which `go` and `gopls` you get in the first place.
