@@ -21,6 +21,13 @@ Each one comes from two numbers per container (**requests** and **limits**) and 
 - **Affinity** is a placement rule: on nodes with some label (node affinity), near other pods (pod affinity), or **not** near other pods (anti-affinity).
 - A **topology spread constraint** spreads a group of pods evenly over nodes or zones, with at most a given difference in count.
 
+??? term "Availability zone"
+
+    A cloud **region** is split into **availability zones**: separate data centres, a few kilometres
+    apart, each with its own power, cooling and network, joined by fast links. One zone can fail on
+    its own, so replicas spread over zones survive it. Nodes carry their zone in the label
+    `topology.kubernetes.io/zone`.
+
 ```mermaid
 flowchart LR
     P["new Pod<br/>requests: cpu 500m, mem 256Mi"] --> F

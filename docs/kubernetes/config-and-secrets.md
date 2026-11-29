@@ -288,6 +288,13 @@ resources:
 
 The first provider is used to **write**; all of them are tried to **read**. With `kms` v2, the API server makes a data key, encrypts Secrets with it, and asks the external KMS to encrypt the data key. etcd then holds only ciphertext that starts with `k8s:enc:kms:v2:`. There are also `aescbc` and `aesgcm` providers with the key in the config file itself, but then the key sits on the same control plane disk as etcd, which helps much less.
 
+??? term "KMS"
+
+    A **KMS** (key management service, such as AWS KMS, Google Cloud KMS or HashiCorp Vault) keeps
+    master keys, usually in HSMs, and encrypts or decrypts small pieces of data with them on request.
+    The master key never leaves it. Encrypting a data key with a master key like this is called
+    **envelope encryption**.
+
 Two things to know:
 
 - After turning it on, existing Secrets are still plain. They are encrypted when written again. The usual way: `kubectl get secrets -A -o json | kubectl replace -f -`.

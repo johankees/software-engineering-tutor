@@ -274,6 +274,12 @@ Progressing	False	ProgressDeadlineExceeded	ReplicaSet "tutor-ordersd-758bcf4474"
 
 `ProgressDeadlineExceeded` is only a **condition**. Kubernetes does not roll back by itself. The controller keeps the broken ReplicaSet at 1 forever. Something has to look at the condition: `kubectl rollout status` (exit code 1) in your CI pipeline, a GitOps tool, or an alert. Otherwise the next "successful" `kubectl apply` hides a rollout that never finished.
 
+??? term "GitOps"
+
+    **GitOps** keeps the desired state of the cluster in a Git repository. An agent in the cluster
+    (Argo CD, Flux) applies what is in Git, again and again, and reports any drift. A change is a
+    commit, and a rollback is a revert. See [GitOps](../delivery/gitops.md).
+
 Roll back with `undo`:
 
 ```console
@@ -792,6 +798,12 @@ deleting old orders
 ```
 
 The number in the Job name is the scheduled time, in **minutes since 1970**. So two Jobs for the same minute get the same name, and the API refuses the second. To run one now, by hand: `kubectl create job tutor-cleanup-manual --from=cronjob/tutor-cleanup`. To stop it: `kubectl patch cronjob tutor-cleanup -p '{"spec":{"suspend":true}}'`.
+
+??? term "cron"
+
+    **cron** is the classic Unix scheduler. A schedule has five fields: minute, hour, day of month,
+    month and day of week. `0 2 * * *` means "every day at 02:00", and `*/15 * * * *` means "every
+    15 minutes".
 
 The fields that decide what happens when something goes wrong:
 

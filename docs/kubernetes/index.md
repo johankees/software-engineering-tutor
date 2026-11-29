@@ -12,6 +12,12 @@ Kubernetes is easy to start and hard to understand. One day:
 - The service is throttled at 30% CPU use.
 - Someone deletes a pod by hand, and it comes back. Someone deletes a namespace, and it never finishes.
 
+??? term "YAML"
+
+    **YAML** is a text format for structured data: maps (`key: value`), lists (`- item`), and
+    nesting by indentation, with spaces, never tabs. Every JSON document is also valid YAML.
+    Kubernetes manifests are written in YAML, and `kubectl` turns them into JSON for the API.
+
 Each of these makes sense once you see the one idea under everything: **you write desired state to an API, and controllers keep working until reality matches it.** This chapter builds on [Linux](../linux/index.md), [Networking](../networking/index.md) and [Containers](../containers/index.md).
 
 ## The big picture

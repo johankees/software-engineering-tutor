@@ -108,7 +108,21 @@ flowchart LR
 
 In this cluster the API server's flags show part of it: `--authorization-mode=Node,RBAC` (the `Node` authorizer lets a kubelet read only the pods and secrets of its own node), `--enable-admission-plugins=NodeRestriction`, and `--etcd-servers=https://127.0.0.1:2379`. [Config and secrets](config-and-secrets.md) goes into RBAC; [Writing an operator](operators.md) adds your own resource types to this same pipeline.
 
+??? term "RBAC"
+
+    **RBAC** (role-based access control) decides who may do what. A **role** lists which verbs
+    (`get`, `list`, `create`, `delete`...) are allowed on which resources, and a **binding** gives
+    that role to users, groups or service accounts. [Config and
+    secrets](config-and-secrets.md#under-the-hood-rbac) covers it in detail.
+
 The API server keeps **no state of its own**. You can run three of them behind a load balancer, and kill any one. That's how a production control plane survives a node failure.
+
+??? term "kubeconfig"
+
+    A **kubeconfig** is a YAML file that tells a client where the API server is (its URL and CA
+    certificate) and how to log in (a client certificate or a token). A **context** in it combines
+    a cluster, a user and a default namespace. `kubectl` reads `~/.kube/config`, or the files in
+    `$KUBECONFIG`.
 
 ### etcd: the only state
 
@@ -137,6 +151,12 @@ https://127.0.0.1:2379, 23da9c3f2594532a, 3.7.0, 3.7.0, 3.1 MB, 3.1 MB, 1%, 2.1 
 ```
 
 One member, it is the leader (`true`), the database is 3.1 MB, and the quota is 2.1 GB. When the database reaches the quota, etcd refuses every write and the whole cluster becomes read-only. Big objects (huge ConfigMaps, thousands of old ReplicaSets) eat that space.
+
+??? term "kubeadm"
+
+    **kubeadm** is the official tool that turns machines you already have into a cluster. It makes
+    the certificates, writes the control plane's static pod manifests, and joins worker nodes.
+    `kind` runs kubeadm inside each node container.
 
 Every resource is one key under `/registry/<resource>/<namespace>/<name>`. Create a ConfigMap and look for it:
 
@@ -587,6 +607,12 @@ Clean up with `kubectl delete namespace tutor-architecture`.
 - **Talking to etcd directly from your tools.** Everything must go through the API server, or you skip validation, admission, RBAC and the watch notifications that controllers depend on.
 - **Pinning `kubectl` far from the server.** `kubectl` supports one minor version up and down from the API server. Here it is 1.37.3 against 1.37.0, fine.
 - **cgroup v1 nodes.** Kubernetes 1.35+ refuses them by default for good reasons (cgroup v1 is in maintenance mode). The `failCgroupV1: false` patch is for this laptop only.
+
+??? term "Minor version"
+
+    Kubernetes versions are `MAJOR.MINOR.PATCH`, such as `1.37.3`. A new **minor** version, with new
+    features, comes out about every four months. **Patch** releases only fix bugs. Compatibility
+    rules, like "kubectl may be one minor version away from the server", count in minor versions.
 
 ## Check yourself
 
